@@ -2,7 +2,9 @@ export type Kind = 'CIN' | 'LLPIN' | 'UNKNOWN'
 
 // Examine the pattern only for diagnosis. Do not accept the stripped value.
 export function displacedHyphen(text: string): boolean {
-  return text.includes('-') && (text.length !== 8 || text[3] !== '-') &&
+  if (!text.includes('-') || (text.length === 8 && text[3] === '-')) return false
+  // A short prefix and long serial can still total eight characters (AB-10000).
+  return (text.length === 8 && /^[A-Z]{1,4}-[0-9]{3,6}$/.test(text)) ||
     /^[A-Z]{3}[0-9]{4}$/.test(text.replaceAll('-', ''))
 }
 

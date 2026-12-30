@@ -6,7 +6,8 @@ export const jurisdictions: Readonly<Partial<Record<string, string>>> = Object.f
   AN: 'Andaman and Nicobar Islands', AP: 'Andhra Pradesh', AR: 'Arunachal Pradesh',
   AS: 'Assam', BR: 'Bihar', CH: 'Chandigarh', CG: 'Chhattisgarh', DL: 'Delhi',
   GA: 'Goa', GJ: 'Gujarat', HP: 'Himachal Pradesh', HR: 'Haryana', JH: 'Jharkhand',
-  JK: 'Jammu and Kashmir', KA: 'Karnataka', KL: 'Kerala', LD: 'Lakshadweep',
+  JK: 'Jammu and Kashmir', // R19, warn for every year
+  KA: 'Karnataka', KL: 'Kerala', LD: 'Lakshadweep',
   MH: 'Maharashtra', ML: 'Meghalaya', MN: 'Manipur', MP: 'Madhya Pradesh',
   MZ: 'Mizoram', NL: 'Nagaland', OR: 'Odisha', PB: 'Punjab', PY: 'Puducherry',
   RJ: 'Rajasthan', SK: 'Sikkim', TG: 'Telangana', TN: 'Tamil Nadu',
@@ -16,6 +17,9 @@ export const jurisdictions: Readonly<Partial<Record<string, string>>> = Object.f
   UR: 'Uttarakhand', // R12
   PN: 'Maharashtra', // R3, R14
   TZ: 'Tamil Nadu', // R7, R8
+  CT: 'Chhattisgarh', // R15
+  TS: 'Telangana', // R16, R17
+  OD: 'Odisha', // R18
 })
 
 export const stateNotes: Readonly<Partial<Record<string, string>>> = Object.freeze({

@@ -16,7 +16,7 @@ function normalize(line: string): string {
 }
 
 function processLine(original: string, normalized: string, lineNumber: number, year: number) {
-  // Bound parser work on a single huge line while counting full Unicode code points.
+  // Bound the preview and positional checks while counting the full line.
   const characters: string[] = []
   let length = 0
   for (const char of normalized) {
@@ -26,7 +26,7 @@ function processLine(original: string, normalized: string, lineNumber: number, y
   const preview = characters.join('')
   return {
     lineNumber, original, normalized, length, preview,
-    ...validateIdentifier(characters, length, year),
+    ...validateIdentifier(characters, length, year, normalized),
   }
 }
 

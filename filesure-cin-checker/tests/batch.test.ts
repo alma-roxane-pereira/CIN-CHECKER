@@ -116,3 +116,69 @@ it('withholds speculative CIN fields after an inserted space and truncated seria
   expect(row.issues).toMatchObject([{code:'CIN_ALIGNMENT',position:7}])
   expect(row.fields.year).toBeUndefined()
 })
+
+it.each([
+  ['AB-10000', 3], ['AB-12345', 3], ['ABCD-000', 5], ['AAA1-234', 5],
+] as const)('withholds the serial and locates the displaced hyphen in %s', (input, actual) => {
+  const row = check(input)
+  expect(row.kind).toBe('LLPIN')
+  expect(row.issues).toMatchObject([{category:'structural', code:'LLPIN_SEPARATOR', field:'separator'}])
+  expect(row.issues[0]?.message).toMatch(/ASCII hyphen.*position 4/)
+  expect(row.issues[0]?.message).toContain('position ' + actual)
+  expect(row.fields.serial).toBeUndefined()
+  expect(statusOf(row)).toEqual({valid:false, needsReview:false})
+})
+
+it.each([
+  'AAA-1234BBB-5678',
+  'L17110MH1973PLC019786U62011KA2020PTC123456',
+  'L17110MH1973PLC019786AAA-1234',
+  'AAA-1234L17110MH1973PLC019786',
+  '  aaa-0000, bbb-5678\t',
+  'AAA-1234 \t U62011KA2020PTC123456',
+  'AAA-1234\u00a0BBB-5678',
+  'AAA-1234;BBB-5678CCC-9999',
+  'AAA-1234' + ' '.repeat(90) + 'BBB-5678',
+])('returns one unsplit row for complete identifiers in %s', input => {
+  const result = batch(input)
+  expect(result.summary).toEqual({total:1, valid:0, invalid:1, needsReview:0})
+  expect(result.rows).toHaveLength(1)
+  const row = result.rows[0]!
+  expect(row.original).toBe(input)
+  expect(row.kind).toBe('UNKNOWN')
+  expect(row.fields).toEqual({})
+  expect(row.issues).toMatchObject([{category:'structural',code:'ONE_PER_LINE'}])
+  expect(row.issues[0]?.message).toMatch(/one identifier per line/i)
+})
+
+it.each([
+  'AAA-1234,B', 'AAA-1234 random long text', 'L17110MH1973PLC019786,AAA-123',
+  'AAA-1234BBB-56789', 'X'.repeat(200), 'AAA-1234'.repeat(10) + 'junk',
+])('does not infer multiple identifiers from %s', input => {
+  const row = check(input)
+  expect(statusOf(row).valid).toBe(false)
+  expect(row.issues.map(issue => issue.code)).not.toContain('ONE_PER_LINE')
+})
+
+it.each([
+  ['U6201KA2020 PTC123456', 'U+0020'],
+  ['U6201JK1856\tFLC000000', 'U+0009'],
+])('diagnoses the shift in %s without decoding or warning', (input, point) => {
+  const row = check(input)
+  expect(row.normalized).toBe(input)
+  expect(row.kind).toBe('CIN')
+  expect(row.fields).toEqual({})
+  expect(row.issues).toMatchObject([{code:'CIN_ALIGNMENT',category:'structural',position:12}])
+  expect(row.issues[0]?.message).toContain(point)
+  expect(row.issues[0]?.message).toMatch(/whitespace/i)
+  expect(row.issues[0]?.message).toMatch(/alignment/i)
+  expect(statusOf(row)).toEqual({valid:false,needsReview:false})
+})
+
+it('preserves line numbers, duplicates, independent errors and counts across all three defects', () => {
+  const result = batch('AB-10000\r\n\nAAA-0000\rU6201KA2020 PTC123456\nAAA-1234BBB-5678\nAB-10000\nX17A10MH1973PLC01978B\nAAA-1234')
+  expect(result.rows.map(r => r.lineNumber)).toEqual([1,3,4,5,6,7,8])
+  expect(result.rows[4]?.original).toBe('AB-10000')
+  expect(result.rows[5]?.issues.map(i => i.position)).toEqual([1,4,21])
+  expect(result.summary).toEqual({total:7,valid:2,invalid:5,needsReview:1})
+})

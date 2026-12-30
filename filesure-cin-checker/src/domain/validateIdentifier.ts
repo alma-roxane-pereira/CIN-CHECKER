@@ -31,7 +31,11 @@ const observed = (char: string) => /^[!-~]$/.test(char)
   ? '“' + char + '”'
   : 'U+' + char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')
 
-export function validateIdentifier(chars: readonly string[], length: number, year: number): Result {
+// Require complete shapes across the whole line, including beyond the preview.
+const shape = /(?:[A-Z]{3}-\d{4}|[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6})/.source
+const multipleIdentifiers = new RegExp('^' + shape + '(?:[,;\\s]*' + shape + ')+$')
+
+export function validateIdentifier(chars: readonly string[], length: number, year: number, fullText?: string): Result {
   const text = chars.join('')
   const issues: Issue[] = []
   const fields: Fields = {}
@@ -40,7 +44,7 @@ export function validateIdentifier(chars: readonly string[], length: number, yea
     issues.push({ category, code, field, position, message })
   }
 
-  if (/^(?:[A-Z]{3}-\d{4}|[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6})[,;\t ]+\S/.test(text)) {
+  if (length >= 16 && multipleIdentifiers.test(fullText ?? text)) {
     issue('structural', 'ONE_PER_LINE', 'identifier', 'Enter one identifier per line.')
     return {kind: 'UNKNOWN', fields, issues}
   }
@@ -59,8 +63,10 @@ export function validateIdentifier(chars: readonly string[], length: number, yea
     return result
   }
   if (kind === 'LLPIN' && displacedHyphen(text)) {
+    const actual = chars.findIndex((c, index) => c === '-' && index !== 3) + 1
     issue('structural', 'LLPIN_SEPARATOR', 'separator',
-      'Use exactly one ASCII hyphen (-) at position 4. Received ' + length + ' characters.', 4)
+      'Use exactly one ASCII hyphen (-) at position 4. Found a misplaced hyphen at position ' +
+      actual + '. Received ' + length + ' characters.', actual)
     return result
   }
   if (kind === 'UNKNOWN' || length !== expected) {
@@ -73,16 +79,23 @@ export function validateIdentifier(chars: readonly string[], length: number, yea
     return result
   }
 
-  // An inserted separator plus a truncated serial can leave the total at 21.
-  // Suppress shifted guesses only when the remaining positional groups line up.
+  // A separator outside a shortened numeric field can leave the total at 21.
+  // Use the surrounding shape only for diagnosis, never for decoding.
   if (kind === 'CIN') {
     const gap = chars.findIndex(c => !/[A-Z0-9]/.test(c))
-    if (gap >= 0 && gap < 15 &&
-        /^[LU][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{5}$/.test((chars.slice(0, gap).join('') + chars.slice(gap + 1).join('')))) {
-      issue('structural', 'CIN_ALIGNMENT', 'identifier',
-        'Unexpected ' + observed(chars[gap]!) + ' at position ' + (gap + 1) +
-        '. Check the field alignment and six-digit registration number.', gap + 1)
-      return result
+    if (gap >= 0) {
+      const surrounding = chars.slice(0, gap).join('') + chars.slice(gap + 1).join('')
+      const shortRegistration = gap < 15 && /^[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{5}$/.test(surrounding)
+      const shortIndustry = gap >= 6 && /^[LU]\d{4}[A-Z]{2}\d{4}[A-Z]{3}\d{6}$/.test(surrounding)
+      if (shortRegistration || shortIndustry) {
+        const field = shortIndustry ? 'five-digit industry code' : 'six-digit registration number'
+        const separator = chars[gap]!
+        const description = /\s/.test(separator) ? 'whitespace ' + observed(separator) : observed(separator)
+        issue('structural', 'CIN_ALIGNMENT', 'identifier',
+          'Unexpected ' + description + ' at position ' + (gap + 1) +
+          '. Check the field alignment and ' + field + '.', gap + 1)
+        return result
+      }
     }
   }
 
@@ -133,7 +146,7 @@ export function validateIdentifier(chars: readonly string[], length: number, yea
     fields.stateNote = stateNotes[state]
     if (state === 'JK') {
       issue('warning', 'JURISDICTION_AMBIGUOUS', 'state',
-        'Historical JK may include Ladakh. Verify the current territory with MCA.', 7)
+        'JK can also appear for Ladakh. Verify the current registered location with MCA.', 7)
     }
   }
 

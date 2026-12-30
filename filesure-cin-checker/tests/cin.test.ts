@@ -111,11 +111,28 @@ it('withholds malformed fields without unknown-code errors', () => {
 })
 
 
-it.each(['LA','OD','TS','CT','XX'])('does not invent an alias for %s', code => {
+it.each(['LA','XX'])('does not invent an alias for %s', code => {
   const row = check('U62011' + code + '2020PTC123456')
-  expect(row.issues).toMatchObject([{code:'JURISDICTION_UNKNOWN',category:'domain'}])
+  expect(row.issues).toMatchObject([{code:'JURISDICTION_UNKNOWN',category:'domain',position:7}])
+  expect(row.issues[0]?.message).toContain(code)
+  expect(row.fields.state).toBe('Unresolved')
   expect(statusOf(row).valid).toBe(false)
 })
+it.each([
+  ['U85110CT2010SGC022089', 'Chhattisgarh', '2010'],
+  ['U86100TS2023PTC178306', 'Telangana', '2023'],
+  ['U74900TS1998PTC174406', 'Telangana', '1998'],
+  ['U35105OD2024PTC044956', 'Odisha', '2024'],
+])('decodes the published jurisdiction and year of %s', (input,state,year) => {
+  expect(check(input)).toMatchObject({kind:'CIN',fields:{state,year},issues:[]})
+})
+it.each(['U46593JK2024PTC016378', 'U62011JK1998PTC123456'])(
+  'warns about JK location ambiguity independently of year in %s', input => {
+    const row = check(input)
+    expect(row.issues).toMatchObject([{code:'JURISDICTION_AMBIGUOUS',category:'warning',position:7}])
+    expect(row.issues[0]?.message).toMatch(/Ladakh/)
+    expect(statusOf(row)).toEqual({valid:true, needsReview:true})
+  })
 it('rejects an unsupported type by itself', () => {
   const row = check('U62011KA2020XYZ123456')
   expect(row.issues).toMatchObject([{code:'TYPE_UNKNOWN',category:'domain'}])

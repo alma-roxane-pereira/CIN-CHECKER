@@ -14,5 +14,12 @@
 | D8 | Prioritize responsive batch checking, counts and pagination. Invalid-only filtering if time allows. Defer exports, clipboard, uploads and visual breakdown to protect QA and submission time. |
 | D9 | Keep the originals and document changes here for traceability. |
 | D10 | Local setup, dependency installation, shell and domain work only in this phase. No commit, push, deployment or publication. Preserve original AI conversations untouched. |
+| D11 | FIX-001 and FIX-003. Report displaced LLPIN hyphens with expected and observed positions. For a diagnosed shift, suppress unreliable fields and warnings. Keep independent errors on aligned rows. |
+| D12 | FIX-002. Report one identifier per line only when complete CIN or LLPIN structures cover the line, whether adjacent or separated by commas, semicolons or whitespace. Keep one original row. |
+| D13 | REF-001–005. Add CT, TS and OD alongside CG, TG and OR. Keep the JK ambiguity warning for all years. Retain existing mappings, including the weaker CG and UT entries. See [evidence R15–R19 and alias review](research.md#jurisdiction-review). |
 
-This is a local rules check. Display the registration limitation beside future results. No backend, telemetry, input persistence, external lookup or runtime AI.
+## Subsequent approvals
+
+After the D10 engine phase, the owner approved the lavender React interface, sample loading, live nonblank count, separate review indicator, all four filters and responsive results. The [frontend verification](frontend-qa.md) is approved and product features are frozen. Local release preparation is authorized. Commits, pushes and deployment still require explicit authorization.
+
+The checker displays the registration limitation beside results. No backend, telemetry, input persistence, external lookup or runtime AI.

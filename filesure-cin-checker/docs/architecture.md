@@ -1,21 +1,18 @@
 # Local checker architecture
 
-[Approved scope](approved-amendments.md) · [Original diagram](architecture.webp) retained for provenance only. Optional branches in the diagram are deferred.
+The static application uses React 19, strict TypeScript, Vite and plain CSS. The [approved scope](approved-amendments.md) governs implementation. The [original diagram](architecture.webp) is retained for provenance and includes deferred options.
 
-Current delivery is a minimal React shell and a separate strict TypeScript engine. The future UI uses plain CSS and React state. Vite serves and builds static assets.
+## From paste to result
 
-1. The caller obtains the Kolkata calendar year once per submission and passes it with text to processBatch. The clock adapter sits outside the domain.
-2. The engine splits lines, retains raw input and source numbers, normalizes, classifies, checks segments against typed local data and returns ordered results. No DOM, network, clock or React dependencies.
-3. Errors and warnings determine status. Batch counts include every nonblank occurrence. No duplicate removal or independently mutable verdict flags.
-4. Future UI keeps the current batch in memory. Edit and Clear invalidate it. Render 50 rows per page with accessible controls, a compact desktop table and labelled mobile results. If added, filter before slicing and reset the page. Announce counts, preserve keyboard access and display the MCA limitation near results.
+1. [App](../src/App.tsx) keeps the editable text and last submitted batch in React state. The counter skips lines containing only ASCII spaces and tabs. Try sample fills the input. Editing or clearing dismisses the previous results.
+2. On submission, the caller reads [kolkataYear()](../src/utils/date.ts) once and calls [processBatch(text, year)](../src/domain/processBatch.ts). An empty batch returns focus to the input with an alert.
+3. The engine preserves raw lines, duplicates, order and one-based source positions. It normalizes, [classifies](../src/domain/classify.ts) and [validates](../src/domain/validateIdentifier.ts) using [local reference data](../src/domain/reference.ts). The domain has no React, DOM, clock or network dependency.
+4. Each row carries reliable fields and structured issues. `statusOf(row)` derives validity and review independently. The complete batch summary counts each nonblank occurrence once. A warning can overlap an error.
+5. [Results](../src/Results.tsx) filters before slicing up to 50 rows and resets pagination on a filter change. The whole-batch counts and MCA notice stay visible. Keyboard focus moves to the heading after submission and to the updated range after paging.
+6. [ResultsList](../src/ResultsList.tsx) selects a table at 960 CSS pixels and above or labelled cards below. Both render the same data, including state notes and all diagnostics. React renders identifiers as text. Long malformed lines have bounded previews.
 
-Render untrusted text as text, bound previews and never put input in requests, URLs, logs, analytics or storage. Keep errors local to their rows. Time and space scale linearly with input size. Pagination bounds DOM work only. Measure production rendering before considering a worker or input limit.
+## Operational limits
 
-Run Vitest for domain tests and later Playwright for browser checks. See [test plan](test-plan.md).
+The main thread processes the full batch in memory. Pagination bounds DOM work. Larger inputs still require more computation and memory. The app does not put identifiers in requests, URLs, analytics, logs or persistent storage. Vite builds static assets including self-hosted fonts. No server, API keys or registry access are needed.
 
-
-## Local commands
-
-From the project directory, use npm ci for a clean install from the lockfile, npm run dev for the shell, npm test for Vitest, npm run typecheck for strict checks and npm run build for type checking plus Vite production output. On PowerShell use npm.cmd if script execution is restricted.
-
-The entry point for future UI integration is processBatch(text, kolkataYear()) from src/domain/processBatch.ts and src/utils/date.ts. Use statusOf(row) to derive the binary verdict and review flag. The production shell does not yet import these modules.
+See the [setup and commands](../README.md#test-and-build), [test plan](test-plan.md), [production browser measurements](frontend-qa.md) and [release checklist](release-checklist.md).

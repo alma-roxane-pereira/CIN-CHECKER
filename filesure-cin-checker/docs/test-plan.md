@@ -1,6 +1,6 @@
 # Test plan and acceptance criteria
 
-Local engine verification completed 30 December 2026. The browser and publication checks remain future release targets. Use synthetic data except for attributed examples.
+Local engine and production browser verification completed 30 December 2026. Public hosting checks remain open. Use synthetic data except for attributed examples.
 
 ## Unit and integration fixtures
 
@@ -72,9 +72,9 @@ Expected: rows for source lines 1, 3, 4; all format-valid; line 4 repeats line 1
 
 Use independent expected literals, including all company types. R11–R13 are historical observations only. Exercise valid and malformed 10,000-row batches separately. Domain timing excludes rendering.
 
-## Future UI, security, accessibility and performance
+## UI, security, accessibility and performance
 
-Use Playwright for critical workflows after UI authorization. Include page boundaries 50/51 and edits from the final page.
+The [production QA report](frontend-qa.md) records 22/22 functional checks, 7/7 responsive and visual checks, eight automated accessibility scans with zero violations and zero action-triggered requests. The [Playwright script](../tests/browser.mjs) covers critical workflows including page boundaries 50/51 and edits from the final page. Public access (E01) still requires deployment. See the [release checklist](release-checklist.md) for the clean rerun and remaining checks.
 
 | ID | Procedure | Pass criterion |
 |---|---|---|
@@ -88,12 +88,14 @@ Use Playwright for critical workflows after UI authorization. Include page bound
 | E08 | Check 10,000 standard-length lines | First 50 and total in ≤2s on documented laptop/Chrome; 200 pages, last row 10,000; no silent truncation |
 | E09 | Inspect network after app loads | Zero requests caused by Check/Clear; identifiers not logged or in URLs/storage |
 | E10 | Paste HTML/script or huge single line | No execution; bounded diagnostic preview; raw input remains editable |
-| E11 | Change optional filter while on page 2+ | Reset to page 1; announced count; correct range |
+| E11 | Change filter while on page 2+ | Reset to page 1; announced count; correct range |
 | E14 | Reload page | No previous identifiers in app storage/history |
 
 Performance procedure: run a production build, record hardware, browser/version, exact fixture size, time from Check event to visible first page and total (not just pure function runtime), repeat at least three times and report measurements. If slower than target, profile validation vs rendering before considering worker or limits. Do not assert the target is met without results.
 
-## Test execution record
+## Initial test execution record
+
+This historical record covers the initial shell. The remediation and integrated browser results supersede it for release decisions.
 
 | Check | Actual result | Evidence / command | Status |
 |---|---|---|---|
@@ -118,3 +120,40 @@ Windows x64 10.0.26300, Intel Core i7-12700H (20 logical processors), 31.7 GiB R
 | X17A10MH1973PLC01978B | 63.42, 60.23, 53.74, 57.09, 56.62 | 57.09 |
 
 These figures exclude page rendering and cannot establish E08.
+
+## Targeted remediation
+
+30 December 2026. The original suite passed 129 tests before the changes. Added 28 independently specified cases and replaced the three negative CT, TS and OD expectations with published positive examples. Before changing production code, 20 of 154 tests failed (16 batch and four reference cases). The remaining 134 passed. A later focused test required the word “whitespace” as well as the code point. Both shift cases failed that assertion until the message was clarified.
+
+| Case | Reproduced behaviour | Required regression result |
+|---|---|---|
+| FIX-001 | `AB-10000` yielded serial 0000, two character errors and an incorrect warning. The old check required three letters and four digits after removing hyphens. | One separator error identifying actual position 3 and expected 4. No serial or review warning. Also cover a late hyphen, an intact substituted separator and aligned zero serials. |
+| FIX-002 | `AAA-1234BBB-5678` triggered a length error. The old check required a delimiter and accepted arbitrary trailing text, including `AAA-1234,B`. | One unchanged row and one `ONE_PER_LINE` issue for all four adjacent kind combinations and complete separated forms. Reject partial matches, junk after an 80-character prefix and unrelated strings as evidence of multiple identifiers. |
+| FIX-003 | `U6201KA2020 PTC123456` produced speculative errors at 6, 8 and 12. Only a shortened registration had a shift check. | One alignment error at 12 with U+0020. Also test a tab with FLC and zero registration, no decoded fields or warnings. Aligned `X17A10MH1973PLC01978B` retains errors at 1, 4 and 21. |
+| REF-001–003 | Four published examples failed the dictionary lookup. | CT 2010, TS 2023, TS 1998 and OD 2024 decode using the literal [R15–R18 examples](research.md). Preserve all four years. |
+| REF-004–005 | JK already warned without a date cutoff. | JK 1998 and R19's 2024 CIN both warn. Existing CG, UT, TG, OR and historical examples stay supported. LA and XX remain unresolved with position 7 diagnostics. |
+| Mixed batch | Misaligned zeros inflated the review count. | Mixed CRLF, CR and LF input retains both occurrences of `AB-10000`. Source lines 1, 3, 4, 5, 6, 7 and 8 yield 7 total, 2 valid, 5 invalid and 1 review. |
+
+Additional in-memory check under Node found one `ONE_PER_LINE` issue for 100,000 adjacent `AAA-1234` shapes on one line. Adding trailing junk prevented that diagnosis. Both previews stayed at 80 code points.
+
+Final verification from the project directory on 30 December 2026
+
+| Command | Result |
+|---|---|
+| `npm.cmd test` | 154 passed, 0 failed in two files (559 ms) |
+| `npm.cmd run typecheck` | Passed with no diagnostics |
+| `npm.cmd run build` | TypeScript passed again. Vite 7.3.8 built the existing shell in 743 ms, transforming 26 modules. |
+
+This run preceded frontend integration. The production interface now imports the engine.
+
+### Before and after domain timing
+
+Same Windows, processor, Node and Vite environment as above. Used the same in-memory library build and 10,000-line fixtures, with one warm-up followed by nine timed runs per fixture on each revision. Checked total, invalid and review counts outside the timed region. Median milliseconds follow.
+
+| Repeated input | Before (070d913) | After | Difference |
+|---|---:|---:|---:|
+| `L17110MH1973PLC019786` | 48.87 | 48.35 | −0.52 |
+| `X17A10MH1973PLC01978B` | 51.91 | 50.85 | −1.06 |
+| `AAA-1234` | 23.03 | 24.05 | +1.02 |
+
+The LLPIN runs ranged from 19.10 to 26.60 ms before and 19.40 to 25.90 ms after. No material regression was observed in these fixtures. The subsequent [browser benchmark](frontend-qa.md) measured 55.6 ms for valid CINs and 68.1 ms for malformed CINs, each the median time to display totals and the first page of a 10,000-line batch.

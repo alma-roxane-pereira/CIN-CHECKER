@@ -1,0 +1,166 @@
+import { classify, displacedHyphen, type Kind } from './classify'
+import { companyTypes, jurisdictions, stateNotes } from './reference'
+
+interface Issue {
+  category: 'structural' | 'domain' | 'warning'
+  code: string
+  field: keyof Fields | 'identifier' | 'prefix' | 'separator'
+  position?: number
+  message: string
+}
+
+// Missing fields are unreliable. Explicit labels distinguish other unavailable values.
+interface Fields {
+  listing?: string
+  industry?: string
+  state?: string
+  stateNote?: string
+  year?: string
+  companyType?: string
+  registration?: string
+  serial?: string
+}
+
+export interface Result {
+  kind: Kind
+  fields: Fields
+  issues: Issue[]
+}
+
+const observed = (char: string) => /^[!-~]$/.test(char)
+  ? '“' + char + '”'
+  : 'U+' + char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')
+
+export function validateIdentifier(chars: readonly string[], length: number, year: number): Result {
+  const text = chars.join('')
+  const issues: Issue[] = []
+  const fields: Fields = {}
+  const issue = (category: Issue['category'], code: string, field: Issue['field'],
+    message: string, position?: number) => {
+    issues.push({ category, code, field, position, message })
+  }
+
+  if (/^(?:[A-Z]{3}-\d{4}|[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6})[,;\t ]+\S/.test(text)) {
+    issue('structural', 'ONE_PER_LINE', 'identifier', 'Enter one identifier per line.')
+    return {kind: 'UNKNOWN', fields, issues}
+  }
+  const kind = classify(chars)
+  const result = {kind, fields, issues}
+  const expected = kind === 'CIN' ? 21 : 8
+  if (kind === 'LLPIN') {
+    fields.listing = fields.companyType = 'Not applicable'
+    fields.state = fields.year = 'Not encoded'
+  }
+
+  // Do not parse positional fields when a delimiter or a length error shifts them.
+  if (kind === 'LLPIN' && /^[A-Z]{3}[0-9]{4}$/.test(text)) {
+    issue('structural', 'LLPIN_MISSING_HYPHEN', 'separator',
+      'Insert an ASCII hyphen (-) at position 4, after the three letters.', 4)
+    return result
+  }
+  if (kind === 'LLPIN' && displacedHyphen(text)) {
+    issue('structural', 'LLPIN_SEPARATOR', 'separator',
+      'Use exactly one ASCII hyphen (-) at position 4. Received ' + length + ' characters.', 4)
+    return result
+  }
+  if (kind === 'UNKNOWN' || length !== expected) {
+    const bad = chars.findIndex(c => !/^[!-~]$/.test(c))
+    const extra = bad < 0 ? '' : ' Unexpected ' + observed(chars[bad]!) + ' at position ' + (bad + 1) + '.'
+    const format = kind === 'UNKNOWN' ? 'a 21-character CIN or an LLPIN such as AAA-1234'
+      : (kind === 'LLPIN' ? 'an 8-character LLPIN' : 'a 21-character CIN')
+    issue('structural', kind === 'UNKNOWN' ? 'UNKNOWN_FORMAT' : kind + '_LENGTH', 'identifier',
+      'Expected ' + format + '. Received ' + length + ' characters.' + extra, bad < 0 ? undefined : bad + 1)
+    return result
+  }
+
+  // An inserted separator plus a truncated serial can leave the total at 21.
+  // Suppress shifted guesses only when the remaining positional groups line up.
+  if (kind === 'CIN') {
+    const gap = chars.findIndex(c => !/[A-Z0-9]/.test(c))
+    if (gap >= 0 && gap < 15 &&
+        /^[LU][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{5}$/.test((chars.slice(0, gap).join('') + chars.slice(gap + 1).join('')))) {
+      issue('structural', 'CIN_ALIGNMENT', 'identifier',
+        'Unexpected ' + observed(chars[gap]!) + ' at position ' + (gap + 1) +
+        '. Check the field alignment and six-digit registration number.', gap + 1)
+      return result
+    }
+  }
+
+  // 1-based inclusive positions, traversed in the same order as the identifier.
+  function segment(start: number, end: number, pattern: RegExp, field: Issue['field'],
+    code: string, expectedChar: string) {
+    const value = chars.slice(start - 1, end)
+    let ok = true
+    value.forEach((char, offset) => {
+      if (pattern.test(char)) return
+      ok = false
+      const position = start + offset
+      issue('structural', code, field, 'Position ' + position + ' (' + field +
+        ') expected ' + expectedChar + ', received ' + observed(char) + '.', position)
+    })
+    return ok ? value.join('') : undefined
+  }
+
+  const letter = /[A-Z]/
+  const digit = /[0-9]/
+  if (kind === 'LLPIN') {
+    segment(1, 3, letter, 'prefix', 'LLPIN_PREFIX', 'A–Z')
+    segment(4, 4, /-/, 'separator', 'LLPIN_SEPARATOR', 'an ASCII hyphen (-)')
+    fields.serial = segment(5, 8, digit, 'serial', 'LLPIN_SERIAL', '0–9')
+    if (fields.serial === '0000') {
+      issue('warning', 'LLPIN_SERIAL_ZERO', 'serial', 'Verify the all-zero LLPIN serial with MCA.', 5)
+    }
+    return result
+  }
+
+  function lookup(field: 'state' | 'companyType', code: string, position: number,
+    dictionary: Readonly<Partial<Record<string, string>>>) {
+    const value = dictionary[code]
+    if (value) return value
+    const state = field === 'state'
+    issue('domain', state ? 'JURISDICTION_UNKNOWN' : 'TYPE_UNKNOWN', field,
+      'Unsupported ' + (state ? 'jurisdiction' : 'company type') + ' code ' + code +
+      ' at position ' + position + '. Invalid under supported rules. Historical coverage may be incomplete. Verify with MCA.', position)
+    return 'Unresolved'
+  }
+
+  const listing = segment(1, 1, /[LU]/, 'listing', 'LISTING_INVALID', 'L or U')
+  if (listing) fields.listing = listing === 'L' ? 'Listed' : 'Unlisted'
+  fields.industry = segment(2, 6, digit, 'industry', 'INDUSTRY_DIGITS', '0–9')
+  const state = segment(7, 8, letter, 'state', 'JURISDICTION_LETTERS', 'A–Z')
+  if (state) {
+    fields.state = lookup('state', state, 7, jurisdictions)
+    fields.stateNote = stateNotes[state]
+    if (state === 'JK') {
+      issue('warning', 'JURISDICTION_AMBIGUOUS', 'state',
+        'Historical JK may include Ladakh. Verify the current territory with MCA.', 7)
+    }
+  }
+
+  const encodedYear = segment(9, 12, digit, 'year', 'YEAR_DIGITS', '0–9')
+  if (encodedYear === '0000') {
+    issue('domain', 'YEAR_ZERO', 'year', 'Incorporation year 0000 is invalid.', 9)
+  } else if (encodedYear && Number(encodedYear) > year) {
+    issue('domain', 'YEAR_FUTURE', 'year', 'Year ' + encodedYear + ' exceeds the current Indian year ' + year + '.', 9)
+  } else if (encodedYear) {
+    fields.year = encodedYear
+    if (Number(encodedYear) < 1857) {
+      issue('warning', 'YEAR_EARLY', 'year',
+        'Year ' + encodedYear + ' predates the 1857 reference example. Verify with MCA.', 9)
+    }
+  }
+
+  const type = segment(13, 15, letter, 'companyType', 'TYPE_LETTERS', 'A–Z')
+  if (type) {
+    fields.companyType = lookup('companyType', type, 13, companyTypes)
+    if (type === 'FLC') {
+      issue('warning', 'TYPE_AMBIGUOUS', 'companyType',
+        'Published FLC meanings differ. Verify the public limited subtype with MCA.', 13)
+    }
+  }
+  fields.registration = segment(16, 21, digit, 'registration', 'REGISTRATION_DIGITS', '0–9')
+  if (fields.registration === '000000') {
+    issue('warning', 'REGISTRATION_ZERO', 'registration', 'Verify the all-zero registration number with MCA.', 16)
+  }
+  return result
+}

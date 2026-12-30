@@ -4,6 +4,46 @@ import { processBatch, statusOf } from '../src/domain/processBatch'
 const batch = (text: string) => processBatch(text, 2026)
 const check = (text: string) => batch(text).rows[0]!
 
+it('keeps listing and company type independent in the FileSure illustration', () => {
+  const row = check('L01631KA2010PTC096843')
+  expect(row.issues).toEqual([])
+  expect(row.fields.listing).toBe('Listed')
+  expect(row.fields.companyType).toMatch(/private/i)
+})
+
+it.each([
+  ['\u00a0AAA-1234', 1, 'non-breaking space', 'U+00A0'],
+  ['AAA-12\u200b34', 7, 'zero-width space', 'U+200B'],
+  ['\ufeffAAA-1234', 1, 'byte order mark (BOM)', 'U+FEFF'],
+  ['AAA-123４', 8, 'full-width digit', 'U+FF14'],
+  ['AAA–1234', 4, 'en dash', 'U+2013'],
+  ['AAA—1234', 4, 'em dash', 'U+2014'],
+  ['AAA‑1234', 4, 'non-breaking hyphen', 'U+2011'],
+  ['AAA−1234', 4, 'minus sign', 'U+2212'],
+  ['AAA－1234', 4, 'full-width hyphen', 'U+FF0D'],
+] as const)('names the unexpected character in %s without repairing it', (input, position, name, point) => {
+  const row = check(input)
+  expect(row).toMatchObject({ original: input, normalized: input, issues: [{ category: 'structural', position }] })
+  const message = row.issues[0]!.message
+  expect(message).toContain(name)
+  expect(message).toContain(point)
+  expect(message.toLowerCase()).toContain('position ' + position)
+  if (position === 4) expect(message).toContain('ASCII hyphen (-)')
+  if (position === 8) expect(message).toContain('0–9')
+})
+
+it('uses singular and plural counts for Unicode code points', () => {
+  expect(check('😀').issues[0]?.message).toContain('Received 1 character.')
+  expect(check('😀?').issues[0]?.message).toContain('Received 2 characters.')
+})
+
+it('explains early years without claiming a historical cutoff for validity', () => {
+  const row = check('U74999RJ1856PLC000649')
+  expect(row.issues).toMatchObject([{category:'warning', code:'YEAR_EARLY', position:9}])
+  expect(row.issues[0]?.message).toMatch(/1856.*unusually early.*MCA/)
+  expect(check('U74999RJ1857PLC000649').issues).toEqual([])
+})
+
 it.each(['AAA-1234','AAA-0001','AAA-2020','ZZZ-9999','lll-1234'])(
   'keeps %s serial separate from incorporation details', value => {
     expect(check(value)).toMatchObject({

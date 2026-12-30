@@ -1,5 +1,7 @@
 # Frontend QA and release verification
 
+See [section 11](#11-targeted-corrections) for the latest local build. Sections 1–10 record the earlier approved baseline.
+
 **Project:** CIN & LLPIN Checker — FileSure take-home assessment
 
 **Date:** 30 December 2026
@@ -248,3 +250,38 @@ The following failures occurred on the initial production assets identified in s
 - [ ] All task-related AI conversations exported faithfully to `ai-chats/`, with applicable share links and no credentials exposed.
 - [ ] Approximately five-minute demonstration video recorded and access checked (maximum ten minutes).
 - [ ] All required deliverables submitted through FileSure's portal by 2 January 2027, 11:59 pm IST.
+
+## 11. Targeted corrections
+
+On 30 December 2026 the owner reported a second independent Claude Code evaluation covering browser interaction, approximately 120 adversarial inputs, four personas and technical checks. The provisional score was 80–84/100 with a conditional GO. This is the owner's account of the evaluation. The original evaluation transcript was unavailable in this checkout. No score was recalculated.
+
+### D-01 · Listing and company type
+
+The evaluator questioned whether a listed indicator could be combined with a private company code. The indexed text of [FileSure's CIN guide](https://www.filesure.in/docs/help-documentation/what-is-cin) illustrates `L01631KA2010PTC096843`. The direct URL redirected to the homepage during this review. An illustrative combination establishes neither issuance nor a general allocation policy.
+
+The proviso to [Companies Act 2013, section 2(52)](https://upload.indiacode.nic.in/showfile?actid=AC_CEN_22_29_00008_201318_1517807327856&filename=a2013-18.pdf&type=actfile) allows prescribed exceptions to listed-company classification for certain securities listings. It supplies no CIN coding rule. Without an authoritative CIN-specific restriction, this remains an evidence question. No high-severity defect was established. Listing and type remain independent. A regression checks that this example produces neither a rejection nor a warning.
+
+### Changes and limits
+
+| Finding | Correction |
+| --- | --- |
+| D-02 | Invalid rows identify the supplied text as the source of unverified fields. Readable segments and existing withholding rules are preserved on cards and in the table. |
+| D-04 | Names for non-breaking spaces, zero-width spaces, BOM, full-width digits and dash variants accompany code points and positions. Existing expectations remain visible. Extra hidden characters get removal guidance. Appending an example preserves trailing characters in previous input. |
+| D-05 | A short MCA limitation appears beside the form privacy text before submission. The full notice remains beside results. |
+| D-07 | Years 0001–1856 prompt verification of an unusually early year. The existing zero and future year errors and the 1857 boundary are unchanged. |
+| D-08 | Length messages and clipped previews use singular for one normalized character. |
+| D-09 | The heading description uses the same Indian number grouping as the filters, including 10,000. |
+| Supporting text | Examples identify CIN and LLPIN. Keyboard-accessible FAQ answers explain the four missing-field labels, structural and supported-rule failures, and independent review warnings. |
+
+Duplicate detection and filter persistence would change batch handling or reset behaviour. Export would add a data transfer path. Dark mode and navigation changes expand the interface beyond the approved corrections. All five remain deferred.
+
+### Production verification
+
+Windows x64, Chrome 159.0.8154.113 on loopback. Vite 7.3.8 emitted `index-RmZeTdrv.js` and `index-Cs1_sJf4.css`. The earlier 22/22 and 7/7 totals belong to the baseline. The following results cover this targeted run.
+
+- Before message changes, 11 new wording cases failed and 155 tests passed, including the new cross-field guard. After correction, `npm.cmd test` passed all 166 tests in two files. `npm.cmd run typecheck` passed. `npm.cmd run build` transformed 42 modules in 1.04 s. `git diff --check` passed with Windows line-ending notices.
+- `npm.cmd run test:browser` passed at 1440, 1024, 768, 390 and 360 CSS pixels. Coverage included the six-line summary (4 valid, 2 invalid, 1 review), source order, duplicates, whitespace, paste and deletion, historical codes, diagnostics, empty states, filtering, stale edits, keyboard focus and pagination. Both result layouts passed the new FAQ, label and Unicode checks. The browser reported zero action-triggered requests, URL changes, console output, page errors or stored inputs.
+- Using the section 2 production setup and the original timing method, the three valid 10,000-CIN trials took 85.4, 70.1 and 71.6 ms (median **71.6 ms**). Malformed trials took 106.9, 75.3 and 83.7 ms (median **83.7 ms**). Both medians rose from the earlier build and remained below the 2,000 ms target. Every trial met the target. Both traversals verified all 200 pages of 50 rows.
+- `node tests/scan.mjs` reported zero axe violations in eight scans. Contrast required follow-up. Sampled minima across five widths were 4.618:1 for normal text and 3.417:1 for large text. The new field label rendered in #545454 on white. Chrome exposed the correct results heading description at 1440 and 360px. Screen-reader speech, physical devices and other browser engines remain unverified.
+
+Visually inspected the [desktop form](qa/check-form-1440.png), [mobile form](qa/check-form-360.png), [desktop results](qa/check-results-1440.png) and [mobile results](qa/check-results-360.png). These section captures show the limitation before submission, error context, Unicode guidance and early-year warning.

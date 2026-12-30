@@ -4,10 +4,20 @@
 
 **Public deployment URL pending.**
 
+## Latest targeted verification
+
+- [x] Recorded the owner-reported second Claude Code evaluation (conditional GO, provisional 80–84/100), decisions and [current QA evidence](frontend-qa.md#11-targeted-corrections). D-01 remains unconfirmed. The published illustration and statutory definition supply no authoritative CIN-specific exclusion. Listing and type remain independent.
+- [x] Applied D-02, D-04, D-05 and D-07 through D-09. Verified unverified-field labels, Unicode and year explanations, the first-load MCA limitation, character counts, accessible summaries, labelled examples and FAQ help.
+- [x] 166/166 tests passed. Strict TypeScript, production build, Playwright and Git whitespace checks passed. Eight axe scans reported zero violations. Visually inspected desktop and mobile captures. Zero action-triggered requests were observed.
+- [x] The 10,000-row medians were 71.6 ms valid and 83.7 ms malformed. Both workloads passed the two-second target and all 200 pages.
+- [x] Kept duplicate detection and filter persistence out of the existing batch workflow. Export, dark mode and additional navigation remain outside the authorized scope.
+
+The clean installation and 154-test record below describe the earlier baseline.
+
 ## Local release evidence
 
 - [x] Complete local frontend, engine, tests, lockfile, Vite entry point, TypeScript configuration, fonts, licences and icon present. The [application guide](../README.md) covers setup, screenshots, policies and limitations.
-- [x] Checked the [original assessment](assessment.md), [PRD](PRD.md) and existing [chat directory](../ai-chats/) against Git HEAD. All are unchanged.
+- [x] Preserved the [original assessment](assessment.md), [PRD](PRD.md) and all existing [chat files](../ai-chats/) during the targeted corrections.
 - [x] Reviewed tracked and untracked release files and the existing commit for common credential patterns and unrelated personal data. No private environment files or credential matches identified. The existing public commit includes an author email outside GitHub's noreply domain. Check the author identity before the next commit. Review new exports separately.
 - [x] Dependency trees, builds, logs, browser output, local settings and Vercel state are excluded. Keep the ten [selected QA captures](qa/), [Playwright regression](../tests/browser.mjs) and [supplemental scan](../tests/scan.mjs) in the release.
 - [x] [Approved production QA](frontend-qa.md) recorded 154 domain tests, 22/22 functional checks, 7/7 responsive and visual checks, and eight automated accessibility scans with zero reported violations. The tested preview made zero action-triggered requests.
@@ -39,8 +49,8 @@ The [benchmark method](frontend-qa.md) times Check to the settled first page and
 ## Required evidence before submission
 
 - [x] [GitHub repository](https://github.com/alma-roxane-pereira/CIN-CHECKER) verified public without authentication. At review, [main at 070d913](https://github.com/alma-roxane-pereira/CIN-CHECKER/commit/070d91360ad3bd1eb31b0540aeb4bb40b54f93eb) contained the engine phase only.
-- [ ] Export every task-related ChatGPT conversation as full, unedited Markdown into [ai-chats](../ai-chats/). No ChatGPT Markdown transcripts were present at review.
-- [ ] Export the complete Codex history, including this release session after it ends, and any other editor sessions actually used. No Codex transcript was present. The existing `claude-code-01-implementation.md` is empty and supplies no evidence.
+- [ ] Confirm completeness of the ChatGPT exports in [ai-chats](../ai-chats/). A Markdown file named `CIN Checker Guidance.md` is present.
+- [ ] Confirm coverage of the two Codex session files and include any later sessions. The Claude Code implementation file is empty. The independent evaluation transcript could not be identified in this checkout. Preserve the original unedited export when available.
 - [ ] Match each ChatGPT and any Claude.ai conversation to its share link and Markdown file. The [index](../ai-chats/chat-links.md) contains one ChatGPT link. Its accessibility and coverage remain unverified. Open links signed out and check that each export contains the complete user prompts and replies.
 - [ ] Review original exports for secrets and unrelated private information before making them public. If sensitive material appears, stop and resolve the disclosure issue with the owner. Do not fabricate, summarize or silently edit the transcripts.
 - [ ] Publish the complete reviewed release to GitHub and verify it signed out.

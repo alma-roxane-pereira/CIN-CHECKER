@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { statusOf } from './domain/processBatch'
+import { Anatomy, segmentsFor } from './Anatomy'
 import { Icon } from './Icon'
 import type { Batch } from './Results'
 
@@ -19,7 +20,8 @@ function Identifier({ row }: { row: Row }) {
   const clipped = row.original.length > 80 && Array.from(row.original.slice(0, 162)).length > 80
   return <>
     <bdi className="identifier" dir="ltr">{valid ? row.normalized : clipped ? row.preview : row.original}</bdi>
-    {!valid && clipped && <small>Normalized preview · {row.length} characters</small>}
+    {!valid && clipped && <small>Normalized preview · {row.length} {row.length === 1 ? 'character' : 'characters'}</small>}
+    {!valid && <small className="field-source">Readable fields from input only · Unverified</small>}
     {industry && <small>Industry <code>{industry}</code></small>}
     {registration && <small>Registration <code>{registration}</code></small>}
     {serial && <small>Serial <code>{serial}</code></small>}
@@ -50,8 +52,19 @@ function Issues({ row }: { row: Row }) {
   </ul>
 }
 
+function anatomyFor(row: Row) {
+  // A length or separator fault shifts every boundary after it, so the slices would
+  // label the wrong characters. Show segments only when the boundaries are trustworthy.
+  const shifted = row.issues.some(issue =>
+    issue.category === 'structural' && (issue.field === 'identifier' || issue.field === 'separator'))
+  if (shifted) return null
+  const faulty = row.issues.map(issue => issue.position).filter((p): p is number => typeof p === 'number')
+  return segmentsFor(row.normalized, row.kind, faulty)
+}
+
 function ResultRow({ row, mobile }: { row: Row, mobile: boolean }) {
   const { fields, lineNumber } = row
+  const segments = anatomyFor(row)
   const details = [entities[row.kind], fields.listing, fields.state, fields.year, fields.companyType]
     .map((value, index) => ({
       label: columns[index],
@@ -64,6 +77,7 @@ function ResultRow({ row, mobile }: { row: Row, mobile: boolean }) {
     <dl>{details.map(({ label, content }) =>
       <div key={label}><dt>{label}</dt><dd>{content}</dd></div>
     )}</dl>
+    {segments && <Anatomy segments={segments} lineNumber={lineNumber} />}
     {row.issues.length > 0 && <Issues row={row} />}
   </article>
 
@@ -74,6 +88,9 @@ function ResultRow({ row, mobile }: { row: Row, mobile: boolean }) {
       <td><Status row={row} /></td>
       {details.map(({ label, content }) => <td key={label}>{content}</td>)}
     </tr>
+    {segments && <tr className="anatomy-row"><td colSpan={8}>
+      <Anatomy segments={segments} lineNumber={lineNumber} />
+    </td></tr>}
     {row.issues.length > 0 && <tr><td colSpan={8}><Issues row={row} /></td></tr>}
   </tbody>
 }

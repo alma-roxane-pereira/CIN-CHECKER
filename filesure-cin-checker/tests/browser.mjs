@@ -65,7 +65,16 @@ try {
   }
 
   await empty()
-  for (const control of [load, input, clear, check]) {
+  // Site navigation precedes the form, so the header controls come first in the
+  // focus order, then the form controls. Every one must show a visible ring.
+  const banner = page.getByRole('banner')
+  const header = [
+    banner.getByRole('link', { name: 'FILESURE', exact: true }),
+    banner.getByRole('button', { name: 'Free Tools' }),
+    banner.getByRole('link', { name: 'Pricing' }),
+    banner.getByRole('link', { name: 'Open FileSure' }),
+  ]
+  for (const control of [...header, load, input, clear, check]) {
     await page.keyboard.press('Tab')
     assert(await visibleFocus(control))
   }
@@ -95,6 +104,9 @@ try {
     await page.evaluate(() => { document.activeElement.blur(); window.scrollTo(0, 0) })
     await layout()
     assert(await check.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight))
+    assert.match(await page.locator('.privacy').innerText(), /No MCA registry verification/)
+    assert(await page.locator('.privacy').isVisible())
+    assert.deepEqual(await page.locator('.example').allTextContents(), ['CIN ' + sample.split('\n')[0], 'LLPIN AAA-1234'])
     await shot('empty-' + width)
     await load.click()
     assert.equal(await input.inputValue(), sample)
@@ -109,6 +121,11 @@ try {
     assert.equal(await page.locator('thead th[scope=col]').count(), width >= 960 ? 8 : 0)
     assert.equal(await page.locator('article dt').count(), width >= 960 ? 0 : 30)
     assert.deepEqual(await counts(), ['6', '4', '2', '1'])
+    assert.equal(await entries.locator('.field-source').count(), 2)
+    for (const i of [3, 5]) {
+      assert.match(await entries.nth(i).locator('.field-source').innerText(), /fields from input only.*Unverified/)
+    }
+    assert.equal(await page.locator('#totals').textContent(), '6 checked, 4 valid, 2 invalid, 1 needs review.')
     assert.match(await entries.first().innerText(), /019786/)
     assert.match(await entries.nth(1).innerText(), /Ladakh/)
     assert.match(await entries.nth(2).innerText(), /Not encoded/)
@@ -182,6 +199,25 @@ try {
   const messages = index => entries.nth(index).locator('.issues li').allTextContents()
   for (const width of [360, 1440]) {
     await page.setViewportSize({width, height: 900})
+    await input.fill('AAA-1234\u00a0')
+    await page.getByRole('button', { name: 'LLPIN AAA-1234' }).click()
+    assert.equal(await input.inputValue(), 'AAA-1234\u00a0\nAAA-1234')
+    await check.click()
+    assert.deepEqual(await counts(), ['2','1','1','0'])
+    assert.match((await messages(0))[0], /non-breaking space \(U\+00A0\) at position 9/)
+    await submitLines(['L01631KA2010PTC096843','U74999RJ1856PLC000649','?', 'AAA–1234', 'AAA-１２３４'], [5,2,3,1])
+    assert.match((await messages(1))[0], /1856.*unusually early.*MCA/)
+    assert.match((await messages(2))[0], /Received 1 character\./)
+    assert.match((await messages(3))[0], /ASCII hyphen.*en dash/)
+    assert.match((await messages(4))[0], /0–9.*full-width digit/)
+    await layout()
+    const help = page.getByRole('button', {name: /Why do some fields/})
+    await help.focus()
+    await page.keyboard.press('Enter')
+    assert.equal(await help.getAttribute('aria-expanded'), 'true')
+    assert.match(await page.locator('.accordion-panel:visible').innerText(), /Unavailable.*Unresolved[\s\S]*Not encoded.*Not applicable/)
+    await page.keyboard.press('Space')
+    assert.equal(await help.getAttribute('aria-expanded'), 'false')
     await submitLines(['  l17110mh1973plc019786', '', 'AAA-2020', 'L17110MH1973PLC019786'], [3,3,0,0])
     assert.deepEqual(await page.locator('.identifier').allInnerTexts(),
       ['L17110MH1973PLC019786', 'AAA-2020', 'L17110MH1973PLC019786'])
@@ -346,6 +382,9 @@ try {
       }))
       if (trial > 0) times.push(Number(ms.toFixed(1)))
       assert.deepEqual(await counts(), invalid ? ['10,000','0','10,000','0'] : ['10,000','10,000','0','0'])
+      assert.equal(await page.locator('#totals').textContent(), invalid
+        ? '10,000 checked, 0 valid, 10,000 invalid, 0 need review.'
+        : '10,000 checked, 10,000 valid, 0 invalid, 0 need review.')
       assert.equal(await entries.count(), 50)
       assert.equal(await page.locator('.pagination span').innerText(), 'Page 1 of 200')
       assert.equal(await entries.locator('.issues li').count(), invalid ? 150 : 0)

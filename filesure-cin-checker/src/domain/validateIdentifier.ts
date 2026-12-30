@@ -27,9 +27,32 @@ export interface Result {
   issues: Issue[]
 }
 
-const observed = (char: string) => /^[!-~]$/.test(char)
-  ? '“' + char + '”'
-  : 'U+' + char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')
+const characterNames: Record<string, string> = {
+  '\u00A0': 'non-breaking space',
+  '\u202F': 'narrow non-breaking space',
+  '\u200B': 'zero-width space',
+  '\uFEFF': 'byte order mark (BOM)',
+  '\u2010': 'Unicode hyphen',
+  '\u2011': 'non-breaking hyphen',
+  '\u2012': 'figure dash',
+  '\u2013': 'en dash',
+  '\u2014': 'em dash',
+  '\u2015': 'horizontal bar',
+  '\u2212': 'minus sign',
+  '\uFF0D': 'full-width hyphen',
+}
+
+function observed(char: string) {
+  if (/^[!-~]$/.test(char)) return '“' + char + '”'
+  const point = 'U+' + char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')
+  const name = characterNames[char] ?? (/^[０-９]$/.test(char) ? 'full-width digit ' + char
+    : /\p{Dash}/u.test(char) ? 'Unicode dash' : undefined)
+  return name ? name + ' (' + point + ')' : point
+}
+
+function receivedLength(length: number) {
+  return 'Received ' + length + (length === 1 ? ' character.' : ' characters.')
+}
 
 // Require complete shapes across the whole line, including beyond the preview.
 const shape = /(?:[A-Z]{3}-\d{4}|[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6})/.source
@@ -66,16 +89,19 @@ export function validateIdentifier(chars: readonly string[], length: number, yea
     const actual = chars.findIndex((c, index) => c === '-' && index !== 3) + 1
     issue('structural', 'LLPIN_SEPARATOR', 'separator',
       'Use exactly one ASCII hyphen (-) at position 4. Found a misplaced hyphen at position ' +
-      actual + '. Received ' + length + ' characters.', actual)
+      actual + '. ' + receivedLength(length), actual)
     return result
   }
   if (kind === 'UNKNOWN' || length !== expected) {
     const bad = chars.findIndex(c => !/^[!-~]$/.test(c))
-    const extra = bad < 0 ? '' : ' Unexpected ' + observed(chars[bad]!) + ' at position ' + (bad + 1) + '.'
+    const unexpected = chars[bad]
+    const extra = unexpected ? ' Unexpected ' + observed(unexpected) + ' at position ' + (bad + 1) + '.' : ''
+    const hint = unexpected && /[\u00A0\u202F\u200B\uFEFF]/.test(unexpected)
+      ? ' Remove the hidden character and check again.' : ''
     const format = kind === 'UNKNOWN' ? 'a 21-character CIN or an LLPIN such as AAA-1234'
       : (kind === 'LLPIN' ? 'an 8-character LLPIN' : 'a 21-character CIN')
     issue('structural', kind === 'UNKNOWN' ? 'UNKNOWN_FORMAT' : kind + '_LENGTH', 'identifier',
-      'Expected ' + format + '. Received ' + length + ' characters.' + extra, bad < 0 ? undefined : bad + 1)
+      'Expected ' + format + '. ' + receivedLength(length) + extra + hint, bad < 0 ? undefined : bad + 1)
     return result
   }
 
@@ -159,7 +185,7 @@ export function validateIdentifier(chars: readonly string[], length: number, yea
     fields.year = encodedYear
     if (Number(encodedYear) < 1857) {
       issue('warning', 'YEAR_EARLY', 'year',
-        'Year ' + encodedYear + ' predates the 1857 reference example. Verify with MCA.', 9)
+        'Incorporation year ' + encodedYear + ' is unusually early. Check the year against MCA records.', 9)
     }
   }
 

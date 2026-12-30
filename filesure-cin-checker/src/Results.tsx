@@ -51,9 +51,11 @@ export function Results({ batch }: { batch: Batch }) {
   }
 
   return <section className="results" aria-labelledby="results-heading">
+    <div className="shell">
     <h2 id="results-heading" tabIndex={-1} ref={heading} aria-describedby="totals">Results</h2>
     <span id="totals" className="sr-only">
-      {summary.total} checked, {summary.valid} valid, {summary.invalid} invalid, {summary.needsReview} need review.
+      {number(summary.total)} checked, {number(summary.valid)} valid, {number(summary.invalid)} invalid,{' '}
+      {number(summary.needsReview)} {summary.needsReview === 1 ? 'needs' : 'need'} review.
     </span>
     <div className="filters" role="group" aria-label="Filter results">
       {(Object.keys(filters) as Filter[]).map(key =>
@@ -91,5 +93,6 @@ export function Results({ batch }: { batch: Batch }) {
       <button disabled={page === pages} onClick={() => changePage(page + 1)}>Next</button>
       <button aria-label="Last page" disabled={page === pages} onClick={() => changePage(pages)}><Icon name="last" /></button>
     </nav>}
+    </div>
   </section>
 }

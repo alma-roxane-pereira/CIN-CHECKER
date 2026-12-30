@@ -82,26 +82,30 @@ export function validateIdentifier(chars: readonly string[], length: number, yea
   // Do not parse positional fields when a delimiter or a length error shifts them.
   if (kind === 'LLPIN' && /^[A-Z]{3}[0-9]{4}$/.test(text)) {
     issue('structural', 'LLPIN_MISSING_HYPHEN', 'separator',
-      'Insert an ASCII hyphen (-) at position 4, after the three letters.', 4)
+      'Add a hyphen (-) after the first three letters, at position 4.', 4)
     return result
   }
   if (kind === 'LLPIN' && displacedHyphen(text)) {
     const actual = chars.findIndex((c, index) => c === '-' && index !== 3) + 1
     issue('structural', 'LLPIN_SEPARATOR', 'separator',
-      'Use exactly one ASCII hyphen (-) at position 4. Found a misplaced hyphen at position ' +
+      'Move the hyphen (-) to position 4. It is currently at position ' +
       actual + '. ' + receivedLength(length), actual)
     return result
   }
   if (kind === 'UNKNOWN' || length !== expected) {
     const bad = chars.findIndex(c => !/^[!-~]$/.test(c))
     const unexpected = chars[bad]
-    const extra = unexpected ? ' Unexpected ' + observed(unexpected) + ' at position ' + (bad + 1) + '.' : ''
+    const extra = unexpected ? ' Unexpected ' + (unexpected === ' ' ? 'space (U+0020)' : observed(unexpected)) +
+      ' at position ' + (bad + 1) + '.' : ''
     const hint = unexpected && /[\u00A0\u202F\u200B\uFEFF]/.test(unexpected)
       ? ' Remove the hidden character and check again.' : ''
-    const format = kind === 'UNKNOWN' ? 'a 21-character CIN or an LLPIN such as AAA-1234'
+    const format = kind === 'UNKNOWN' ? 'a 21-character CIN such as L17110MH1973PLC019786 or an LLPIN such as AAA-1234'
       : (kind === 'LLPIN' ? 'an 8-character LLPIN' : 'a 21-character CIN')
+    const looksLikeName = kind === 'UNKNOWN' && /^[A-Z]+(?: +[A-Z]+)+$/.test(text)
     issue('structural', kind === 'UNKNOWN' ? 'UNKNOWN_FORMAT' : kind + '_LENGTH', 'identifier',
-      'Expected ' + format + '. ' + receivedLength(length) + extra + hint, bad < 0 ? undefined : bad + 1)
+      (looksLikeName ? 'Use the identifier instead of a company name. ' : '') +
+      'Enter ' + format + '. ' + receivedLength(length) + (looksLikeName ? '' : extra) + hint,
+      bad < 0 || looksLikeName ? undefined : bad + 1)
     return result
   }
 
@@ -134,8 +138,9 @@ export function validateIdentifier(chars: readonly string[], length: number, yea
       if (pattern.test(char)) return
       ok = false
       const position = start + offset
-      issue('structural', code, field, 'Position ' + position + ' (' + field +
-        ') expected ' + expectedChar + ', received ' + observed(char) + '.', position)
+      const label = field === 'companyType' ? 'company type' : field
+      issue('structural', code, field, 'Position ' + position + ' (' + label +
+        ') needs ' + expectedChar + '. Found ' + observed(char) + '.', position)
     })
     return ok ? value.join('') : undefined
   }
@@ -144,7 +149,7 @@ export function validateIdentifier(chars: readonly string[], length: number, yea
   const digit = /[0-9]/
   if (kind === 'LLPIN') {
     segment(1, 3, letter, 'prefix', 'LLPIN_PREFIX', 'A–Z')
-    segment(4, 4, /-/, 'separator', 'LLPIN_SEPARATOR', 'an ASCII hyphen (-)')
+    segment(4, 4, /-/, 'separator', 'LLPIN_SEPARATOR', 'a plain hyphen (-)')
     fields.serial = segment(5, 8, digit, 'serial', 'LLPIN_SERIAL', '0–9')
     if (fields.serial === '0000') {
       issue('warning', 'LLPIN_SERIAL_ZERO', 'serial', 'Verify the all-zero LLPIN serial with MCA.', 5)
@@ -158,8 +163,8 @@ export function validateIdentifier(chars: readonly string[], length: number, yea
     if (value) return value
     const state = field === 'state'
     issue('domain', state ? 'JURISDICTION_UNKNOWN' : 'TYPE_UNKNOWN', field,
-      'Unsupported ' + (state ? 'jurisdiction' : 'company type') + ' code ' + code +
-      ' at position ' + position + '. Invalid under supported rules. Historical coverage may be incomplete. Verify with MCA.', position)
+      'Unrecognised ' + (state ? 'state or territory' : 'company type') + ' code ' + code +
+      ' at position ' + position + '. Our historical list may be incomplete. Check the code with MCA.', position)
     return 'Unresolved'
   }
 

@@ -4,6 +4,12 @@ import { processBatch, statusOf } from '../src/domain/processBatch'
 const batch = (text: string) => processBatch(text, 2026)
 const check = (text: string) => batch(text).rows[0]!
 
+it('explains how to replace a company name with an identifier', () => {
+  const row = check('Reliance Industries Limited')
+  expect(row.issues[0]?.message).toMatch(/company name.*21-character CIN.*LLPIN.*AAA-1234/)
+  expect(row.issues[0]?.message).not.toContain('U+0020')
+})
+
 it('keeps listing and company type independent in the FileSure illustration', () => {
   const row = check('L01631KA2010PTC096843')
   expect(row.issues).toEqual([])
@@ -28,7 +34,7 @@ it.each([
   expect(message).toContain(name)
   expect(message).toContain(point)
   expect(message.toLowerCase()).toContain('position ' + position)
-  if (position === 4) expect(message).toContain('ASCII hyphen (-)')
+  if (position === 4) expect(message).toContain('plain hyphen (-)')
   if (position === 8) expect(message).toContain('0–9')
 })
 
@@ -163,7 +169,7 @@ it.each([
   const row = check(input)
   expect(row.kind).toBe('LLPIN')
   expect(row.issues).toMatchObject([{category:'structural', code:'LLPIN_SEPARATOR', field:'separator'}])
-  expect(row.issues[0]?.message).toMatch(/ASCII hyphen.*position 4/)
+  expect(row.issues[0]?.message).toMatch(/Move the hyphen \(-\) to position 4/)
   expect(row.issues[0]?.message).toContain('position ' + actual)
   expect(row.fields.serial).toBeUndefined()
   expect(statusOf(row)).toEqual({valid:false, needsReview:false})

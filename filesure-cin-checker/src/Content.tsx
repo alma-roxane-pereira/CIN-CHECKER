@@ -45,11 +45,11 @@ const benefits = [
   },
   {
     icon: 'segments' as const, title: 'Each field, pulled apart',
-    body: 'Listing flag, industry code, state or territory, year of incorporation, company type and registration number — read out of the identifier and labelled, for CINs and LLPINs alike.',
+    body: 'Open the details to see the six parts of a CIN or the prefix, hyphen and serial of an LLPIN. LLPINs do not encode a state or year.',
   },
   {
     icon: 'scan' as const, title: 'Errors you can act on',
-    body: 'Not just “invalid”. The exact position, what was expected there and what was found instead — including invisible characters that survive a copy and paste.',
+    body: 'See the position of a typo or invisible character. Choose Edit on the affected line to correct it and recheck your list.',
   },
   {
     icon: 'pin' as const, title: 'Historical codes kept',
@@ -148,10 +148,10 @@ const faqs = [
       still come back valid. To confirm a company exists or is active, check the MCA register.</p>,
   },
   {
-    q: 'What is the difference between “Invalid format” and “Invalid under supported rules”?',
+    q: 'Why is an identifier marked invalid?',
     a: <p><strong>Invalid format</strong> means the length, characters or separators are wrong.
-      <strong> Invalid under supported rules</strong> means the structure fits but a code is unsupported
-      or the year is zero or in the future. Check unfamiliar historical codes against MCA records.</p>,
+      <strong> Unrecognised code</strong> means the state or company type is missing from our reference list.
+      An <strong>invalid year</strong> is zero or in the future. Check unfamiliar historical codes against MCA records.</p>,
   },
   {
     q: 'Why do some fields say “Unavailable” or “Unresolved”?',

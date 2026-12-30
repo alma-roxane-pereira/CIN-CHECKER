@@ -2,9 +2,15 @@
 
 **30 December 2026 · Local build verified. Submission is pending.** Publication requires explicit authorization. The [assessment](assessment.md) deadline is **Saturday, 2 January 2027 at 11:59 pm IST**.
 
-[Public checker](https://cinchecker-eight.vercel.app/) verified signed out on desktop and mobile before the local accessibility and spreadsheet updates.
+[Public checker](https://cinchecker-eight.vercel.app/) verified signed out on desktop and mobile with duplicate filtering and CSV export. The following usability changes are local.
 
-## Local spreadsheet and accessibility update
+## Local usability update
+
+- [x] Verified sample recovery, single checks, one-line editing, recalculated duplicate references, filter changes and pagination on desktop and mobile.
+- [x] Passed 180 tests, strict TypeScript, production build and browser regression tests. Fourteen axe scans reported no violations. See [measurements and screenshots](../README.md#local-qa-results).
+- [ ] After publishing, check the updated sample, line editing, keyboard focus, mobile error messages and spreadsheet controls on the public URL.
+
+## Earlier spreadsheet and accessibility update
 
 - [x] Added duplicate references and filtering, expanded sample, local filtered CSV export and full-column copy with a manual fallback. Warning labels now distinguish review cases from errors.
 - [x] Passed 179 tests, strict TypeScript and production build. Chrome passed six viewport widths, including the 960 px table breakpoint. Local downloads and simulated clipboard writes triggered zero network requests.

@@ -61,8 +61,12 @@ try{
    await p.click('.primary')
    await scan(width+' error')
    await p.click('.sample')
-   await p.click('.primary')
    await scan(width+' sample')
+   await p.click('.row-toggle')
+   await scan(width+' expanded')
+   await p.click('.row-edit')
+   await scan(width+' editor')
+   await p.keyboard.press('Escape')
    await contrast(p)
    console.log('min control height',await p.evaluate(()=>Math.min(...[...document.querySelectorAll('button')].map(b=>b.getBoundingClientRect().height))))
    if(width===1440){
@@ -72,17 +76,20 @@ try{
      })))
      const session=await p.context().newCDPSession(p)
      const {nodes}=await session.send('Accessibility.getFullAXTree')
-     console.log('AX',nodes.filter(n=>n.name?.value==='Results'||n.name?.value==='Enter identifiers'||n.role.value==='table'||n.role.value==='status').map(n=>[n.role.value,n.name.value,n.description?.value,n.properties?.find(v=>v.name==='live')?.value.value]))
+     console.log('AX',nodes.filter(n=>n.name?.value==='Sample results'||n.name?.value==='Enter identifiers'||n.role.value==='table'||n.role.value==='status').map(n=>[n.role.value,n.name.value,n.description?.value,n.properties?.find(v=>v.name==='live')?.value.value]))
    }
-   await p.fill('textarea','AAA-0000')
+   await p.fill('#identifiers','AAA-0000')
+   await p.click('.primary')
+   await scan(width+' single')
+   await p.fill('#identifiers','AAA-0000\nAAA-1234')
    await p.click('.primary')
    await p.click('.filters button:nth-child(3)')
    await scan(width+' no matches')
  }
  for(const width of [390,768,1024]) {
    await p.setViewportSize({width,height:900})
+   await p.click('.clear')
    await p.click('.sample')
-   await p.click('.primary')
    console.log('contrast',width)
    await contrast(p)
  }

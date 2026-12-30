@@ -44,6 +44,6 @@ it('exports only supplied rows and retains their original status, line numbers a
   const csv = resultsCsv(rows.slice(1))
   expect(csv.split('\r\n')[1]).toMatch(/^"3"," aaa-0000 ","AAA-0000","Valid format","Yes","1","LLP"/)
   expect(csv).toContain('"0000","Warning · Verify')
-  expect(csv).toContain('"Invalid under supported rules","Yes"')
-  expect(csv).toMatch(/Error · Unsupported.*Error · Year.*Warning · Published.*Warning · Verify/)
+  expect(csv).toContain('"Invalid year and code","Yes"')
+  expect(csv).toMatch(/Error · Unrecognised.*Error · Year.*Warning · Published.*Warning · Verify/)
 })

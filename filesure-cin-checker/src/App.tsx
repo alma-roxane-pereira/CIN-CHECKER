@@ -1,5 +1,5 @@
 import { useRef, useState, type ClipboardEvent, type FormEvent } from 'react'
-import { processBatch } from './domain/processBatch'
+import { processBatch, type Batch } from './domain/processBatch'
 import { kolkataYear } from './utils/date'
 import { Icon } from './Icon'
 import { Results } from './Results'
@@ -24,12 +24,11 @@ const sample = [
 
 const examples = [['CIN', 'L17110MH1973PLC019786'], ['LLPIN', 'AAA-1234']] as const
 
-// Facts about this tool's own reference data, not registry statistics.
-const stats = [
-  ['21 + 8', 'Characters in a CIN and an LLPIN'],
-  ['43', 'Jurisdiction codes, historical included'],
-  ['12', 'Company type codes decoded'],
-]
+const benefits = [
+  ['list', 'Check a whole column', 'Keep line numbers and spot duplicates.'],
+  ['shield', 'Keep your data private', 'Checks run entirely in your browser.'],
+  ['download', 'Work in your spreadsheet', 'Copy the column or export filtered results.'],
+] as const
 
 // Count lines containing something besides ASCII spaces and tabs.
 // Unicode whitespace remains significant, just as it does in processBatch.
@@ -39,7 +38,9 @@ function countEntries(text: string) {
 
 export default function App() {
   const [text, setText] = useState('')
-  const [batch, setBatch] = useState<ReturnType<typeof processBatch> | null>(null)
+  const [batch, setBatch] = useState<Batch | null>(null)
+  const [saved, setSaved] = useState<{ text: string, batch: Batch | null } | null>(null)
+  const [checkId, setCheckId] = useState(0)
   const [error, setError] = useState('')
   const input = useRef<HTMLTextAreaElement>(null)
   const count = countEntries(text)
@@ -50,11 +51,42 @@ export default function App() {
     setError('')
   }
 
-  function replaceInput(value: string) {
-    edit(value)
+  function clear() {
+    setSaved(null)
+    edit('')
     input.current?.focus()
     input.current?.setSelectionRange(0, 0)
     if (input.current) input.current.scrollTop = 0
+    input.current?.scrollIntoView({ block: 'center' })
+  }
+
+  function trySample() {
+    if (text && text !== sample) setSaved({ text, batch })
+    setText(sample)
+    check(sample)
+  }
+
+  function restore() {
+    if (!saved) return
+    setText(saved.text)
+    setBatch(saved.batch)
+    setSaved(null)
+    setError('')
+    setCheckId(id => id + 1)
+    if (!saved.batch) {
+      input.current?.focus()
+      input.current?.scrollIntoView({ block: 'center' })
+    }
+  }
+
+  function updateLine(line: number, value: string) {
+    const lines = text.split('\n')
+    lines[line - 1] = value
+    const updated = lines.join('\n')
+    const result = processBatch(updated, kolkataYear())
+    setText(updated)
+    setBatch(result)
+    return result
   }
 
   function appendExample(value: string) {
@@ -78,10 +110,15 @@ export default function App() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    check(text)
+  }
+
+  function check(value: string) {
     try {
-      const result = processBatch(text, kolkataYear())
+      const result = processBatch(value, kolkataYear())
       if (result.summary.total > 0) {
         setBatch(result)
+        setCheckId(id => id + 1)
         setError('')
         return
       }
@@ -106,9 +143,8 @@ export default function App() {
               </span>
               <h1 id="title">Check a CIN or LLPIN, <span>free.</span></h1>
               <p className="lede">
-                Paste a column of Indian company and LLP identifiers. Each one is checked
-                character by character and read out field by field, with the exact position
-                of anything that is wrong.
+                Check one Indian company or LLP number, or paste a whole column.
+                See what each part means and where to fix a typo.
               </p>
             </header>
 
@@ -118,10 +154,11 @@ export default function App() {
                   <label htmlFor="identifiers">Enter identifiers</label>
                   <p id="hint">One CIN or LLPIN per line</p>
                 </div>
-                <button type="button" className="sample" onClick={() => replaceInput(sample)}>
-                  <Icon name="sample" /> Try sample
+                <button type="button" className="sample" onClick={saved ? restore : trySample}>
+                  <Icon name={saved ? 'list' : 'sample'} /> {saved ? 'Restore list' : 'Try sample'}
                 </button>
               </div>
+              {saved && <p className="sample-note">Your original list is safe in this tab. Restore list brings it back. Clear all removes both lists.</p>}
               <textarea id="identifiers" ref={input} value={text} spellCheck={false} onPaste={pasteBatch}
                 autoCapitalize="off" autoCorrect="off" autoComplete="off"
                 aria-invalid={!!error} aria-describedby={error ? 'hint input-error' : 'hint'}
@@ -131,8 +168,8 @@ export default function App() {
                 <output htmlFor="identifiers" aria-live="off">
                   <Icon name="list" /> {count.toLocaleString('en-IN')} {count === 1 ? 'identifier' : 'identifiers'}
                 </output>
-                <button type="button" className="clear" onClick={() => replaceInput('')}>
-                  <Icon name="clear" /> Clear
+                <button type="button" className="clear" onClick={clear}>
+                  <Icon name="clear" /> {saved ? 'Clear all' : 'Clear'}
                 </button>
                 <button type="submit" className="primary">Check identifiers <Icon name="arrow" /></button>
               </div>
@@ -154,16 +191,17 @@ export default function App() {
           <PreviewCard />
         </div>
 
-        <div className="shell">
+        {!batch && <div className="shell">
           <ul className="stats">
-            {stats.map(([figure, label]) =>
-              <li key={label}><strong>{figure}</strong><span>{label}</span></li>
+            {benefits.map(([icon, label, detail]) =>
+              <li key={label}><Icon name={icon} size={20} /><div><strong>{label}</strong><span>{detail}</span></div></li>
             )}
           </ul>
-        </div>
+        </div>}
       </section>
 
-      {batch && <Results batch={batch} />}
+      {batch && <Results key={checkId} batch={batch} onUpdate={updateLine}
+        onRestore={saved ? restore : undefined} onStart={clear} sample={text === sample || !!saved} />}
 
       <WhatYouGet />
       <HowItWorks />

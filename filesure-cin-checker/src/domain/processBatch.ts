@@ -59,8 +59,10 @@ export type BatchRow = Batch['rows'][number]
 
 export function verdictOf(row: Result) {
   if (statusOf(row).valid) return 'Valid format'
-  return row.issues.some(issue => issue.category === 'structural')
-    ? 'Invalid format' : 'Invalid under supported rules'
+  if (row.issues.some(issue => issue.category === 'structural')) return 'Invalid format'
+  const errors = row.issues.filter(issue => issue.category === 'domain')
+  if (errors.every(issue => issue.field === 'year')) return 'Invalid year'
+  return errors.some(issue => issue.field === 'year') ? 'Invalid year and code' : 'Unrecognised code'
 }
 
 export const entities = { CIN: 'Company', LLPIN: 'LLP', UNKNOWN: 'Unknown' }

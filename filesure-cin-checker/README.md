@@ -20,10 +20,10 @@ npm run dev
 
 Open the address printed by Vite, normally `http://localhost:5173`. On Windows, use `npm.cmd` if PowerShell blocks npm scripts. No environment variables or API keys are needed.
 
-1. Paste a batch, select **Try sample**, or select an example chip to append one identifier. The counter updates as you type. Validation starts only when you select **Check identifiers**.
+1. Enter one identifier or paste a column and select **Check identifiers**. **Try sample** runs immediately. If you already entered a list, **Back to my list** restores it in this tab. **Clear all** clears both lists.
 2. The sample starts with the PRD mixed paste. Its 12 lines contain one blank and 11 identifiers. Eight pass, three fail, three need review and one repeats line 1.
-3. Read the segment strip under each identifier. It names every field with the character positions it occupies and marks the faulty ones.
-4. Choose **All**, **Valid**, **Invalid**, **Needs review** or **Duplicates**. Only repeats count as duplicates. Each shows the line number of its first normalized match. Filters reset to page one.
+3. Single results open with details visible. In a batch, select **Show details** to see labelled segments when field positions are reliable. Select **Edit** to correct one line. **Save and recheck** updates the full input and recounts duplicates. Escape cancels the edit.
+4. For batches, choose **All**, **Valid**, **Invalid**, **Needs review** or **Duplicates**. Each repeat shows the first matching source line. Changing filters returns to page one. Pagination stays above the list as you scroll.
 5. **Export CSV** downloads all pages of the active filter. Import registration numbers and serials as text to preserve leading zeros. **Copy cleaned column** copies the full normalized batch, including invalid entries, repeats and blank lines. A selectable field appears if clipboard access fails. Both outputs prefix potential formulas with an apostrophe.
 6. Edit to dismiss stale results or use **Clear** to reset the form and return focus to the input. A downloaded file or clipboard copy can remain on your device.
 
@@ -33,8 +33,8 @@ Open the address printed by Vite, normally `http://localhost:5173`. On Windows, 
 | --- | --- |
 | Header | Sticky navigation with a Free Tools menu linking to FileSure's live tools. The checker marks itself as the current entry and as a prototype. |
 | Hero | Free-tool label, heading, description, the input, and a preview card produced by running the real engine on the documented example. |
-| Reference figures | Facts about this build's own reference data: identifier lengths, 43 jurisdiction codes, 12 company type codes. Not registry statistics. |
-| Results | Five filters, the MCA notice, spreadsheet actions, duplicate references, warning and error labels, and 50 results per page. |
+| Benefits | Batch checking, privacy and spreadsheet actions. |
+| Results | One expanded result or a compact batch with five filters, editable rows and 50 results per page. |
 | What you get | Six capabilities, including historical code coverage and how uncertainty is reported. |
 | How it works | Three steps: paste, check, work the errors. |
 | Questions | Answers about verification, encoded fields, warnings, spreadsheet handling, privacy and batch size. |
@@ -43,11 +43,11 @@ Open the address printed by Vite, normally `http://localhost:5173`. On Windows, 
 
 ## Screenshots
 
-![Desktop production build showing the hero, input and decoded preview](docs/qa/desktop.png)
+![Desktop checker showing the input, preview and benefits](docs/qa/ux-1366-new-home.png)
 
-[Empty input](docs/qa/empty-1440.png) · [Detailed errors](docs/qa/invalid-result.png) · [Tablet](docs/qa/results-768.png) · [Mobile cards](docs/qa/mobile.png) · [360px diagnostics](docs/qa/diagnostics-360.png) · [200% zoom](docs/qa/zoom-viewport.png)
+[Batch view](docs/qa/ux-1366-new-batch.png) · [Single check](docs/qa/ux-360-new-single.png) · [Edit a line](docs/qa/ux-360-new-edit.png) · [Mobile pagination](docs/qa/ux-360-new-last.png)
 
-See the updated spreadsheet controls on [desktop](docs/qa/features-1440.png) and [mobile](docs/qa/features-360.png). The other captures show the previous release.
+These captures show the local build. Earlier releases are documented in the [QA report](docs/frontend-qa.md).
 
 ## Design
 
@@ -63,7 +63,8 @@ A table at 960 CSS pixels and above becomes labelled cards on narrower screens. 
 | --- | --- |
 | Valid format | The identifier passes structural and supported value checks. |
 | Invalid format | At least one structural check failed. Inspect the row for details. |
-| Invalid under supported rules | The shape is intact but a jurisdiction, classification or year fails local rules. |
+| Unrecognised code | A state or company type is missing from the local reference list. Historical coverage may be incomplete. |
+| Invalid year or Invalid year and code | The year is zero or in the future. Any additional code errors appear on the same row. |
 | Needs review | An independent warning applies. This count can overlap either verdict. |
 
 - **Input** — CRLF, CR and LF separate lines. Only outer ASCII spaces and tabs are trimmed. Blank lines are skipped. ASCII letters are uppercased for checking. Source numbers, duplicates and leading zeros are preserved. Multiple identifiers on one line stay together and receive a diagnostic when complete shapes are recognized.
@@ -85,7 +86,7 @@ React 19, strict TypeScript, Vite and plain CSS build a static page. The [archit
 | [processBatch.ts](src/domain/processBatch.ts) | Track source lines, first occurrences, verdicts and totals. |
 | [spreadsheet.ts](src/domain/spreadsheet.ts) and [SpreadsheetActions.tsx](src/SpreadsheetActions.tsx) | Format filtered CSV and the aligned column in memory. Start a local download or copy on request. |
 | [classify.ts](src/domain/classify.ts) and [validateIdentifier.ts](src/domain/validateIdentifier.ts) | Recognize shapes, validate segments and return decoded fields and diagnostics. |
-| [Results.tsx](src/Results.tsx) and [ResultsList.tsx](src/ResultsList.tsx) | Filter before pagination, manage focus and display the trust notice, fields, state notes, segments and issues. |
+| [Results.tsx](src/Results.tsx), [ResultsList.tsx](src/ResultsList.tsx) and [LineEditor.tsx](src/LineEditor.tsx) | Filter before pagination, manage keyboard focus, show issues and edit one source line at a time. |
 | [Anatomy.tsx](src/Anatomy.tsx) | Slice an identifier into labelled segments using the positions the domain already reports. Presentation only. |
 | [SiteHeader.tsx](src/SiteHeader.tsx) and [SiteFooter.tsx](src/SiteFooter.tsx) | Navigation, the Free Tools menu and the prototype disclaimer. |
 | [Content.tsx](src/Content.tsx) | Preview card, capability cards, steps, and the two accordions. |
@@ -112,21 +113,21 @@ Measured on the current build, 30 December 2026.
 
 | Check | Result |
 | --- | --- |
-| Domain and regression tests | 179 passed across three test files |
+| Domain and regression tests | 180 passed across three test files |
 | Browser regression script | Passed at 1440, 1024, 960, 768, 390 and 360 CSS pixels |
 | Additional layout checks | No sampled overflow at 320, 360, 768, 960 or 1440 pixels |
 | Primary action | Visible without scrolling at all six scripted viewports |
-| Text contrast | Lowest measured contrast was 4.618 to 1 for normal text and 3.417 to 1 for large text |
-| Keyboard and semantics | Checked focus, paging and reset at 200% zoom. Warning and error text verified in the accessibility tree. |
+| Text contrast | Lowest sampled ratios were 4.741 to 1 for normal text and 3.406 to 1 for large text |
+| Keyboard and semantics | Checked navigation, editing line 51 and reset at 200% zoom. Verified warning and error text in the accessibility tree. |
 | Action-triggered network requests | Zero in the tested production preview |
 | Browser storage | None written; reload returns an empty form |
-| 10,000 valid CINs | 64.3 ms median |
-| 10,000 malformed CINs | 70.1 ms median |
-| Production bundle | 21.29 kB CSS (5.01 kB gzip), 264.68 kB JS (83.73 kB gzip) |
+| 10,000 valid CINs | 76.3 ms median |
+| 10,000 malformed CINs | 86.0 ms median |
+| Production bundle | 23.63 kB CSS (5.52 kB gzip), 269.41 kB JS (85.43 kB gzip) |
 
 Headless Chrome 159.0.8154.113 on Windows x64, Intel Core i7-12700H, 31.7 GiB RAM. Each median covers three timed runs after warm-up, from Check to the first 50 rows and totals after two animation frames. Paste time is excluded. All 200 pages were checked for each workload.
 
-Eight axe-core scans on the local preview reported zero violations. Contrast was checked separately. The browser tests read temporary CSV downloads and simulated clipboard success and denial to leave the system clipboard unchanged.
+Fourteen axe-core scans on the local preview reported zero violations. Contrast was checked separately. The browser tests read temporary CSV downloads and simulated clipboard success and denial to leave the system clipboard unchanged.
 
 The [QA report](docs/frontend-qa.md) includes fixtures, corrections, screenshots and supplemental accessibility and zoom checks. Those supplemental probes are separate from the browser regression script. See the [test plan](docs/test-plan.md) for domain-only benchmarks, the [design reference](docs/design-reference.md) for the redesign verification log and the [release checklist](docs/release-checklist.md) for the clean rerun.
 
@@ -134,7 +135,7 @@ The [QA report](docs/frontend-qa.md) includes fixtures, corrections, screenshots
 
 - A genuine historical code may be missing from local reference data. There is no registry check, industry-name lookup or proof of ownership. Severely damaged lines may have only a general diagnosis.
 - Processing runs on the main thread and retains the batch in memory. Timing varies by hardware and input. Pagination limits rendered rows.
-- Full WCAG compliance, manual screen-reader announcements, physical mobile devices, Firefox and Safari remain unverified. The live site was checked before the spreadsheet changes.
+- Full WCAG compliance, manual screen-reader announcements, physical mobile devices, Firefox and Safari remain unverified. The live site was checked before the line editor and layout update.
 - Live-site mobile screenshots of the design reference were not captured; the automated window would not resize below roughly 1674 pixels. Responsive intent was taken from the reference site's own media-query list, and this build's behaviour was measured directly from 320 to 1920.
 
 ## AI-assisted engineering

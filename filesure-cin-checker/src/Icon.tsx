@@ -1,4 +1,5 @@
 const paths = {
+  edit: 'm15 5 4 4M4 20l4.5-1L21 6.5 17.5 3 5 15.5 4 20Z',
   copy: 'M9 9h12v12H9zM15 6V3H3v12h3',
   download: 'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
   sample: 'M14 3H5a2 2 0 0 0-2 2v12 M9 7h7l5 5v8a1 1 0 0 1-1 1H9a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm7 0v5h5m-10 1h2m-2 4h6',

@@ -77,7 +77,7 @@ Twelve required elements, all present:
 12. Dark footer with an explicit prototype disclaimer.
 
 **The validation engine was not touched.** `src/domain/**` and `src/utils/**` are byte-for-byte
-unchanged; all 154 domain tests pass without modification.
+unchanged; all 166 domain tests pass without modification.
 
 ### Files
 
@@ -127,11 +127,11 @@ Everything below was run; nothing is asserted on inspection alone.
 | Check | Command | Result |
 |---|---|---|
 | Types | `npm run typecheck` | Pass |
-| Domain tests | `npm test` | **154/154 pass**, unmodified |
-| Production build | `npm run build` | Pass — 19.7 kB CSS (4.7 kB gzip), 259.7 kB JS (81.9 kB gzip) |
+| Domain tests | `npm test` | **166/166 pass**, unmodified |
+| Production build | `npm run build` | Pass — 20.1 kB CSS (4.8 kB gzip), 260.8 kB JS (82.1 kB gzip) |
 | Browser suite | `npm run test:browser` | Full pass at 1440/1024/768/390/360 |
 | Zero network / storage | browser suite | 0 action-triggered requests, no storage, reload empty |
-| Performance | browser suite | 10,000 CINs → first page in ~96–136 ms (target: under 2 s) |
+| Performance | browser suite | 10,000 CINs → first page in ~71 ms valid, ~81–94 ms malformed (target: under 2 s) |
 | Responsive sweep | Playwright 320–1920 | No horizontal scroll, no overflowing element, header one row throughout |
 | Above-the-fold | browser suite | Check button reachable without scrolling at all five tested viewports |
 | Contrast | Playwright, alpha-composited | **0 failures** across 73 distinct text styles |

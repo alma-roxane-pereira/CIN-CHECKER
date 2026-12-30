@@ -1,10 +1,17 @@
 # Release and submission checklist
 
-**30 December 2026 · GO for the local build. Submission is pending.** Product features are frozen. Publication requires explicit authorization. The [assessment](assessment.md) deadline is **Saturday, 2 January 2027 at 11:59 pm IST**.
+**30 December 2026 · Local build verified. Submission is pending.** Publication requires explicit authorization. The [assessment](assessment.md) deadline is **Saturday, 2 January 2027 at 11:59 pm IST**.
 
-**Public deployment URL pending.**
+[Public checker](https://cinchecker-eight.vercel.app/) verified signed out on desktop and mobile before the local accessibility and spreadsheet updates.
 
-## Latest targeted verification
+## Local spreadsheet and accessibility update
+
+- [x] Added duplicate references and filtering, expanded sample, local filtered CSV export and full-column copy with a manual fallback. Warning labels now distinguish review cases from errors.
+- [x] Passed 179 tests, strict TypeScript and production build. Chrome passed six viewport widths, including the 960 px table breakpoint. Local downloads and simulated clipboard writes triggered zero network requests.
+- [x] Verified 200% zoom, keyboard navigation and warning text in the accessibility tree. Eight automated scans reported zero violations. See the [measurements](../README.md#local-qa-results).
+- [ ] After publication, repeat signed-out smoke tests on the new build.
+
+## Earlier targeted verification
 
 - [x] Recorded the owner-reported second Claude Code evaluation (conditional GO, provisional 80–84/100), decisions and [current QA evidence](frontend-qa.md#11-targeted-corrections). D-01 remains unconfirmed. The published illustration and statutory definition supply no authoritative CIN-specific exclusion. Listing and type remain independent.
 - [x] Applied D-02, D-04, D-05 and D-07 through D-09. Verified unverified-field labels, Unicode and year explanations, the first-load MCA limitation, character counts, accessible summaries, labelled examples and FAQ help.
@@ -54,7 +61,7 @@ The [benchmark method](frontend-qa.md) times Check to the settled first page and
 - [ ] Match each ChatGPT and any Claude.ai conversation to its share link and Markdown file. The [index](../ai-chats/chat-links.md) contains one ChatGPT link. Its accessibility and coverage remain unverified. Open links signed out and check that each export contains the complete user prompts and replies.
 - [ ] Review original exports for secrets and unrelated private information before making them public. If sensitive material appears, stop and resolve the disclosure issue with the owner. Do not fabricate, summarize or silently edit the transcripts.
 - [ ] Publish the complete reviewed release to GitHub and verify it signed out.
-- [ ] Deploy and test a public production URL. Replace the pending text in both READMEs and this checklist with the actual URL after verification.
+- [ ] Verify the updated sample, duplicate references, download, clipboard and warning labels on the public site once the new build is deployed.
 - [ ] Record a demonstration of about five minutes, maximum ten. No video or verified video link was found in this checkout. Show the mixed sample, invalid and review cases, mobile layout, architecture, tests, limitations and examples of AI steering. Verify viewer access.
 - [ ] Submit the live page, repository, AI evidence and video through [Send your work](https://careers.filesure.in/project/send) before the deadline. The assessment requires both the AI chats and video for review.
 
@@ -98,5 +105,5 @@ Compare the two hashes. Open the public repository signed out and confirm that t
 1. In the [Vercel dashboard](https://vercel.com/new), choose **Add New → Project** if needed. Connect GitHub and import `alma-roxane-pereira/CIN-CHECKER`. Confirm the production branch is `main`.
 2. Select the [Vite preset](https://vercel.com/docs/frameworks/frontend/vite). Set **Root Directory** to `filesure-cin-checker`, the folder containing `package.json`. Under [build settings](https://vercel.com/docs/builds/configure-a-build), use install command `npm ci`, build command `npm run build` and output directory `dist` relative to that folder. Use [Node.js 24.x](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions). No environment variables are needed.
 3. Choose **Deploy**. Check the build log and confirm that the deployment uses the reviewed commit. Copy the assigned production domain from Vercel.
-4. Open that address in a signed-out private window. Verify public access, local fonts, the six-line sample (4 valid, 2 invalid, 1 review), Clear, mobile layout and network activity after page load. Resolve any protection or privacy issue before submission.
+4. Open that address in a signed-out private window. Verify public access, local fonts, the expanded sample (11 results, 8 valid, 3 invalid, 3 needing review, 1 duplicate), Clear, mobile layout and network activity after page load. Resolve any protection or privacy issue before submission.
 5. Record the verified URL, update the release checklist and publish the documentation update only with authorization. Check the public page again after any automatic redeployment.

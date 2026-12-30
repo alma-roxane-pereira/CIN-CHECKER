@@ -105,14 +105,14 @@ it('only strips ASCII space and tab, retaining raw text, source lines and duplic
   expect(result.rows.map(r => r.lineNumber)).toEqual([1,3,4])
   expect(result.rows[0]?.original).toBe('  l17110mh1973plc019786\t')
   expect(result.rows[0]?.normalized).toBe('L17110MH1973PLC019786')
-  expect(result.summary).toEqual({total:3, valid:3, invalid:0, needsReview:0})
+  expect(result.summary).toEqual({total:3, valid:3, invalid:0, needsReview:0, duplicates:1})
 })
 it('does not turn blank lines into failures', () => {
-  expect(batch(' \t\r\n\r')).toEqual({rows:[],summary:{total:0,valid:0,invalid:0,needsReview:0}})
+  expect(batch(' \t\r\n\r')).toEqual({rows:[],lineCount:3,summary:{total:0,valid:0,invalid:0,needsReview:0,duplicates:0}})
 })
 it('counts review independently of validity and isolates bad rows', () => {
   expect(batch('AAA-0000\n?\nU62011ZZ2020FLC123456\nAAA-0001').summary)
-    .toEqual({total:4,valid:2,invalid:2,needsReview:2})
+    .toEqual({total:4,valid:2,invalid:2,needsReview:2,duplicates:0})
 })
 it('bounds previews while retaining a long original and exact code point length', () => {
   const input = '😀'.repeat(100000)
@@ -181,7 +181,7 @@ it.each([
   'AAA-1234' + ' '.repeat(90) + 'BBB-5678',
 ])('returns one unsplit row for complete identifiers in %s', input => {
   const result = batch(input)
-  expect(result.summary).toEqual({total:1, valid:0, invalid:1, needsReview:0})
+  expect(result.summary).toEqual({total:1, valid:0, invalid:1, needsReview:0, duplicates:0})
   expect(result.rows).toHaveLength(1)
   const row = result.rows[0]!
   expect(row.original).toBe(input)
@@ -220,5 +220,5 @@ it('preserves line numbers, duplicates, independent errors and counts across all
   expect(result.rows.map(r => r.lineNumber)).toEqual([1,3,4,5,6,7,8])
   expect(result.rows[4]?.original).toBe('AB-10000')
   expect(result.rows[5]?.issues.map(i => i.position)).toEqual([1,4,21])
-  expect(result.summary).toEqual({total:7,valid:2,invalid:5,needsReview:1})
+  expect(result.summary).toEqual({total:7,valid:2,invalid:5,needsReview:1,duplicates:1})
 })

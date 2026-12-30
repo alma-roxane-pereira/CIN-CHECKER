@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { type processBatch, statusOf } from './domain/processBatch'
+import { type Batch, statusOf } from './domain/processBatch'
 import { Icon } from './Icon'
 import { ResultsList } from './ResultsList'
+import { SpreadsheetActions } from './SpreadsheetActions'
 
-export type Batch = ReturnType<typeof processBatch>
 const pageSize = 50
 const filters = {
   total: 'All',
   valid: 'Valid',
   invalid: 'Invalid',
   needsReview: 'Needs review',
+  duplicates: 'Duplicates',
 }
+const filterIcons = { valid: 'check', invalid: 'error', needsReview: 'warning', duplicates: 'copy' } as const
 type Filter = keyof typeof filters
 const number = (value: number) => value.toLocaleString('en-IN')
 
@@ -30,6 +32,7 @@ export function Results({ batch }: { batch: Batch }) {
   }, [batch])
 
   const matches = useMemo(() => filter === 'total' ? rows : rows.filter(row => {
+    if (filter === 'duplicates') return row.duplicateOf !== undefined
     const status = statusOf(row)
     return filter === 'invalid' ? !status.valid : status[filter]
   }), [rows, filter])
@@ -55,17 +58,20 @@ export function Results({ batch }: { batch: Batch }) {
     <h2 id="results-heading" tabIndex={-1} ref={heading} aria-describedby="totals">Results</h2>
     <span id="totals" className="sr-only">
       {number(summary.total)} checked, {number(summary.valid)} valid, {number(summary.invalid)} invalid,{' '}
-      {number(summary.needsReview)} {summary.needsReview === 1 ? 'needs' : 'need'} review.
+      {number(summary.needsReview)} {summary.needsReview === 1 ? 'needs' : 'need'} review,{' '}
+      {number(summary.duplicates)} {summary.duplicates === 1 ? 'duplicate' : 'duplicates'}.
     </span>
     <div className="filters" role="group" aria-label="Filter results">
       {(Object.keys(filters) as Filter[]).map(key =>
         <button type="button" key={key} aria-pressed={filter === key} onClick={() => changeFilter(key)}>
-          {key !== 'total' && <Icon name={key === 'valid' ? 'check' : key === 'invalid' ? 'error' : 'warning'} />}
+          {key !== 'total' && <Icon name={filterIcons[key]} />}
           {filters[key]} <strong>{number(summary[key])}</strong>
         </button>
       )}
     </div>
-    {summary.needsReview > 0 && <p className="overlap">Needs review can include both valid and invalid identifiers.</p>}
+    {(summary.needsReview > 0 || summary.duplicates > 0) && <p className="overlap">
+      Review and duplicate counts can overlap with valid and invalid results. Only repeats count as duplicates.
+    </p>}
     <div className="trust" role="note">
       <Icon name="info" />
       <div><strong>Format check only</strong>
@@ -73,6 +79,7 @@ export function Results({ batch }: { batch: Batch }) {
       </div>
     </div>
 
+    <SpreadsheetActions key={filter} batch={batch} matches={matches} filterLabel={filters[filter]} />
     <p className="range" ref={range} tabIndex={-1} role="status" aria-atomic="true">
       {filters[filter]} · {matches.length
         ? 'Showing ' + number(start + 1) + '–' + number(start + visible.length) + ' of ' + number(matches.length)

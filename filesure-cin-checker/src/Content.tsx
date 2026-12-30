@@ -92,7 +92,7 @@ export function WhatYouGet() {
 const steps = [
   { title: 'Paste your list', body: 'One CIN or LLPIN per line. Blank lines are skipped but line numbers are kept, so row 48 stays row 48.' },
   { title: 'Check the batch', body: 'Everything is parsed in your browser. Large lists are paged 50 at a time with running totals.' },
-  { title: 'Work the errors', body: 'Filter to invalid or needs-review, fix the lines that are wrong, and check again.' },
+  { title: 'Review your results', body: 'Find errors and duplicates, export filtered results to CSV or copy the full cleaned column back into your spreadsheet.' },
 ]
 
 export function HowItWorks() {
@@ -179,10 +179,19 @@ const faqs = [
     </>,
   },
   {
+    q: 'How do duplicates, copy and CSV export work?',
+    a: <>
+      <p>We compare entries after trimming outer spaces and tabs and uppercasing English letters.
+        Each repeat points to the first matching line. All occurrences stay in the results.</p>
+      <p>Copy cleaned column keeps the original order, blank lines and invalid entries.
+        Export CSV saves all matching results across pages. Import registration numbers and serials
+        as text to keep leading zeros. Both actions prefix potential spreadsheet formulas with an apostrophe.</p>
+    </>,
+  },
+  {
     q: 'Are my identifiers uploaded anywhere?',
-    a: <p>No. Everything runs in your browser. There is no server, no account, no analytics on what you
-      paste and no storage — reload the page and it is gone. You can confirm this in your browser&rsquo;s
-      network panel: checking a batch makes no requests at all.</p>,
+    a: <p>No. Checks run in your browser. The checker keeps no history. If you choose to copy or
+      export, your clipboard or downloaded file can retain the data after you close the page.</p>,
   },
   {
     q: 'How many can I check at once?',

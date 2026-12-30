@@ -1,11 +1,7 @@
 import { useSyncExternalStore } from 'react'
-import { statusOf } from './domain/processBatch'
+import { entities, statusOf, verdictOf, type BatchRow as Row } from './domain/processBatch'
 import { Anatomy, segmentsFor } from './Anatomy'
 import { Icon } from './Icon'
-import type { Batch } from './Results'
-
-type Row = Batch['rows'][number]
-const entities = { CIN: 'Company', LLPIN: 'LLP', UNKNOWN: 'Unknown' }
 const columns = ['Entity', 'Listing', 'State / Territory', 'Year', 'Company type']
 const narrow = window.matchMedia('(max-width: 959px)')
 function subscribe(change: () => void) {
@@ -30,13 +26,15 @@ function Identifier({ row }: { row: Row }) {
 
 function Status({ row }: { row: Row }) {
   const { valid, needsReview } = statusOf(row)
-  const structural = row.issues.some(issue => issue.category === 'structural')
   return <div className="badges">
     <span className={valid ? 'success' : 'error'}>
       <Icon name={valid ? 'check' : 'error'} />
-      {valid ? 'Valid format' : structural ? 'Invalid format' : 'Invalid under supported rules'}
+      {verdictOf(row)}
     </span>
     {needsReview && <span className="warning"><Icon name="warning" /> Needs review</span>}
+    {row.duplicateOf !== undefined && <span className="duplicate">
+      <Icon name="copy" /> Duplicate of line {row.duplicateOf}
+    </span>}
   </div>
 }
 
@@ -58,8 +56,7 @@ function anatomyFor(row: Row) {
   const shifted = row.issues.some(issue =>
     issue.category === 'structural' && (issue.field === 'identifier' || issue.field === 'separator'))
   if (shifted) return null
-  const faulty = row.issues.map(issue => issue.position).filter((p): p is number => typeof p === 'number')
-  return segmentsFor(row.normalized, row.kind, faulty)
+  return segmentsFor(row.normalized, row.kind, row.issues)
 }
 
 function ResultRow({ row, mobile }: { row: Row, mobile: boolean }) {

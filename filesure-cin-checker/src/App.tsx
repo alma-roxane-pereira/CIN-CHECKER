@@ -8,9 +8,15 @@ import { SiteFooter } from './SiteFooter'
 import { PreviewCard, WhatYouGet, HowItWorks, Faq, FormatGuide } from './Content'
 
 const sample = [
+  '  l17110mh1973plc019786',
+  '',
+  'AAA-2020',
   'L17110MH1973PLC019786',
   'U74999LH2021GOI011282',
-  'AAA-1234',
+  'AAA1234',
+  'U62011KA2020FLC123456',
+  'U46593JK2024PTC016378',
+  'U60231TZ1978PTC000801',
   'U62011ZZ2020PTC123456',
   'AAA-0000',
   'AB-10000',

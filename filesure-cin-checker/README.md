@@ -2,7 +2,7 @@
 
 Paste one Indian Corporate Identity Number (CIN) or Limited Liability Partnership Identification Number (LLPIN) per line. The checker decodes reliable fields, splits each identifier into labelled segments, flags errors at their source positions and highlights entries that need review. It works entirely in the browser without an account.
 
-**Public deployment pending** · [GitHub repository](https://github.com/alma-roxane-pereira/CIN-CHECKER) · [Design reference](docs/design-reference.md) · [QA evidence](docs/frontend-qa.md) · [Release checklist](docs/release-checklist.md)
+[Live checker](https://cinchecker-eight.vercel.app/) · [GitHub repository](https://github.com/alma-roxane-pereira/CIN-CHECKER) · [Design reference](docs/design-reference.md) · [QA evidence](docs/frontend-qa.md) · [Release checklist](docs/release-checklist.md)
 
 > **Format check only**
 >
@@ -21,10 +21,11 @@ npm run dev
 Open the address printed by Vite, normally `http://localhost:5173`. On Windows, use `npm.cmd` if PowerShell blocks npm scripts. No environment variables or API keys are needed.
 
 1. Paste a batch, select **Try sample**, or select an example chip to append one identifier. The counter updates as you type. Validation starts only when you select **Check identifiers**.
-2. Inspect the sample's six results. Four pass, two fail and one passing LLPIN also needs review. The unsupported jurisdiction `ZZ` and the misplaced hyphen in `AB-10000` have different explanations.
+2. The sample starts with the PRD mixed paste. Its 12 lines contain one blank and 11 identifiers. Eight pass, three fail, three need review and one repeats line 1.
 3. Read the segment strip under each identifier. It names every field with the character positions it occupies and marks the faulty ones.
-4. Choose **All**, **Valid**, **Invalid** or **Needs review**. Counts always describe the whole batch. Changing the filter returns to page one. Pages contain up to 50 results in source order.
-5. Edit to dismiss stale results or use **Clear** to reset the form and return focus to the input. Submitting blank input displays an error at the field.
+4. Choose **All**, **Valid**, **Invalid**, **Needs review** or **Duplicates**. Only repeats count as duplicates. Each shows the line number of its first normalized match. Filters reset to page one.
+5. **Export CSV** downloads all pages of the active filter. Import registration numbers and serials as text to preserve leading zeros. **Copy cleaned column** copies the full normalized batch, including invalid entries, repeats and blank lines. A selectable field appears if clipboard access fails. Both outputs prefix potential formulas with an apostrophe.
+6. Edit to dismiss stale results or use **Clear** to reset the form and return focus to the input. A downloaded file or clipboard copy can remain on your device.
 
 ## The page
 
@@ -33,10 +34,10 @@ Open the address printed by Vite, normally `http://localhost:5173`. On Windows, 
 | Header | Sticky navigation with a Free Tools menu linking to FileSure's live tools. The checker marks itself as the current entry and as a prototype. |
 | Hero | Free-tool label, heading, description, the input, and a preview card produced by running the real engine on the documented example. |
 | Reference figures | Facts about this build's own reference data: identifier lengths, 43 jurisdiction codes, 12 company type codes. Not registry statistics. |
-| Results | Totals, four filters, the MCA trust notice, the table or cards, segments and diagnostics, and pagination. |
+| Results | Five filters, the MCA notice, spreadsheet actions, duplicate references, warning and error labels, and 50 results per page. |
 | What you get | Six capabilities, including historical code coverage and how uncertainty is reported. |
 | How it works | Three steps: paste, check, work the errors. |
-| Questions | Six-item accordion. The first answers the question that matters most: a valid result is not proof of registration. |
+| Questions | Answers about verification, encoded fields, warnings, spreadsheet handling, privacy and batch size. |
 | The formats | Accordion covering CIN fields, LLPIN fields and which codes are recognised. |
 | Footer | Navigation plus an explicit notice that this is an unaffiliated prototype performing no MCA lookup. |
 
@@ -46,7 +47,7 @@ Open the address printed by Vite, normally `http://localhost:5173`. On Windows, 
 
 [Empty input](docs/qa/empty-1440.png) · [Detailed errors](docs/qa/invalid-result.png) · [Tablet](docs/qa/results-768.png) · [Mobile cards](docs/qa/mobile.png) · [360px diagnostics](docs/qa/diagnostics-360.png) · [200% zoom](docs/qa/zoom-viewport.png)
 
-All screenshots were regenerated from the current production build on 30 December 2026.
+See the updated spreadsheet controls on [desktop](docs/qa/features-1440.png) and [mobile](docs/qa/features-360.png). The other captures show the previous release.
 
 ## Design
 
@@ -81,7 +82,8 @@ React 19, strict TypeScript, Vite and plain CSS build a static page. The [archit
 | Location | Responsibility |
 | --- | --- |
 | [App.tsx](src/App.tsx) and [date.ts](src/utils/date.ts) | Keep input and results in memory. Supply the Asia/Kolkata year once per submission. Compose the page sections. |
-| [processBatch.ts](src/domain/processBatch.ts) | Process submitted lines and derive verdicts and totals from issues via `statusOf`. |
+| [processBatch.ts](src/domain/processBatch.ts) | Track source lines, first occurrences, verdicts and totals. |
+| [spreadsheet.ts](src/domain/spreadsheet.ts) and [SpreadsheetActions.tsx](src/SpreadsheetActions.tsx) | Format filtered CSV and the aligned column in memory. Start a local download or copy on request. |
 | [classify.ts](src/domain/classify.ts) and [validateIdentifier.ts](src/domain/validateIdentifier.ts) | Recognize shapes, validate segments and return decoded fields and diagnostics. |
 | [Results.tsx](src/Results.tsx) and [ResultsList.tsx](src/ResultsList.tsx) | Filter before pagination, manage focus and display the trust notice, fields, state notes, segments and issues. |
 | [Anatomy.tsx](src/Anatomy.tsx) | Slice an identifier into labelled segments using the positions the domain already reports. Presentation only. |
@@ -110,21 +112,21 @@ Measured on the current build, 30 December 2026.
 
 | Check | Result |
 | --- | --- |
-| Domain and regression tests | 166 passed, 0 failed (83 in `cin.test.ts`, 83 in `batch.test.ts`) |
-| Browser regression script | Full pass at 1440, 1024, 768, 390 and 360 CSS pixels |
-| Responsive sweep, 320–1920 | No page-level horizontal scrolling, no overflowing element, header on one row |
-| Primary action above the fold | Reachable without scrolling at all five scripted viewports |
-| Text contrast | 73 distinct text styles measured with alpha compositing, 0 below the WCAG AA threshold |
-| Keyboard and semantics | Focus order correct through header and form; menu closes on Escape and restores focus; accordions toggle `aria-expanded`; one `h1`, ordered headings, no `aside`, every `svg` hidden from assistive tech |
+| Domain and regression tests | 179 passed across three test files |
+| Browser regression script | Passed at 1440, 1024, 960, 768, 390 and 360 CSS pixels |
+| Additional layout checks | No sampled overflow at 320, 360, 768, 960 or 1440 pixels |
+| Primary action | Visible without scrolling at all six scripted viewports |
+| Text contrast | Lowest measured contrast was 4.618 to 1 for normal text and 3.417 to 1 for large text |
+| Keyboard and semantics | Checked focus, paging and reset at 200% zoom. Warning and error text verified in the accessibility tree. |
 | Action-triggered network requests | Zero in the tested production preview |
 | Browser storage | None written; reload returns an empty form |
-| 10,000 valid CINs | 71 ms median |
-| 10,000 malformed CINs | 81–94 ms median |
-| Production bundle | 20.1 kB CSS (4.8 kB gzip), 260.8 kB JS (82.1 kB gzip) |
+| 10,000 valid CINs | 64.3 ms median |
+| 10,000 malformed CINs | 70.1 ms median |
+| Production bundle | 21.29 kB CSS (5.01 kB gzip), 264.68 kB JS (83.73 kB gzip) |
 
-Headless Chrome 159.0.8154.113 on Windows x64, Intel Core i7-12700H, 31.7 GiB RAM. Timing starts at Check and ends with totals and the first 50 rows displayed after two animation frames. Each workload had one warm-up and three timed runs. Paste time is excluded. All 200 pages were checked separately for each workload. The figures above are from two separate clean runs; the malformed median moved between them, so it is given as a range. Timings on a loaded machine are materially worse and should not be compared with these.
+Headless Chrome 159.0.8154.113 on Windows x64, Intel Core i7-12700H, 31.7 GiB RAM. Each median covers three timed runs after warm-up, from Check to the first 50 rows and totals after two animation frames. Paste time is excluded. All 200 pages were checked for each workload.
 
-Earlier medians of 55.6 ms and 68.1 ms were recorded before the segment strip was added to each rendered row. Rendering each row's segments costs a modest amount; the figures above supersede them. The eight axe-core scans reported in the [QA report](docs/frontend-qa.md) covered the previous interface and **have not been re-run against the redesign**, because the scanner needs a separate dependency install. The contrast, keyboard and semantics rows above were measured directly instead.
+Eight axe-core scans on the local preview reported zero violations. Contrast was checked separately. The browser tests read temporary CSV downloads and simulated clipboard success and denial to leave the system clipboard unchanged.
 
 The [QA report](docs/frontend-qa.md) includes fixtures, corrections, screenshots and supplemental accessibility and zoom checks. Those supplemental probes are separate from the browser regression script. See the [test plan](docs/test-plan.md) for domain-only benchmarks, the [design reference](docs/design-reference.md) for the redesign verification log and the [release checklist](docs/release-checklist.md) for the clean rerun.
 
@@ -132,7 +134,7 @@ The [QA report](docs/frontend-qa.md) includes fixtures, corrections, screenshots
 
 - A genuine historical code may be missing from local reference data. There is no registry check, industry-name lookup or proof of ownership. Severely damaged lines may have only a general diagnosis.
 - Processing runs on the main thread and retains the batch in memory. Timing varies by hardware and input. Pagination limits rendered rows.
-- Full WCAG compliance, manual screen-reader announcements, physical mobile devices, Firefox and Safari remain unverified. Automated accessibility scanning has not been repeated since the redesign. Public hosting still needs a separate check.
+- Full WCAG compliance, manual screen-reader announcements, physical mobile devices, Firefox and Safari remain unverified. The live site was checked before the spreadsheet changes.
 - Live-site mobile screenshots of the design reference were not captured; the automated window would not resize below roughly 1674 pixels. Responsive intent was taken from the reference site's own media-query list, and this build's behaviour was measured directly from 320 to 1920.
 
 ## AI-assisted engineering

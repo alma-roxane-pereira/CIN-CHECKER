@@ -1,11 +1,13 @@
 // Run npm run build first. Smoke-test the production bundle on loopback only.
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 
 const sample = [
-  'L17110MH1973PLC019786', 'U74999LH2021GOI011282', 'AAA-1234',
+  '  l17110mh1973plc019786', '', 'AAA-2020', 'L17110MH1973PLC019786',
+  'U74999LH2021GOI011282', 'AAA1234', 'U62011KA2020FLC123456', 'U46593JK2024PTC016378',
+  'U60231TZ1978PTC000801',
   'U62011ZZ2020PTC123456', 'AAA-0000', 'AB-10000',
 ].join('\n')
 const trust = 'This tool validates identifier formats and supported encoded values. It does not confirm issuance, registration or current status with the Ministry of Corporate Affairs (MCA). Historical reference coverage may be incomplete.'
@@ -51,7 +53,7 @@ try {
     el === document.activeElement && el.matches(':focus-visible') && parseFloat(getComputedStyle(el).outlineWidth) >= 2)
   const layout = async () => {
     const overflow = await page.evaluate(() => {
-      const nodes = document.querySelectorAll('html, form, button, td, th, .result-card, .identifier, .trust')
+      const nodes = document.querySelectorAll('html, form, button, .table-wrapper, td, th, .result-card, .identifier, .trust')
       return [...nodes].filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.tagName + '.' + el.className)
     })
     assert.deepEqual(overflow, [])
@@ -99,56 +101,63 @@ try {
   await empty()
   console.log('Initial, focus order, keyboard submit, blank, Unicode and clear passed')
 
-  for (const [width, height] of [[1440,900], [1024,768], [768,1024], [390,844], [360,800]]) {
+  for (const [width, height] of [[1440,900], [1024,768], [960,900], [768,1024], [390,844], [360,800]]) {
     await page.setViewportSize({ width, height })
     await page.evaluate(() => { document.activeElement.blur(); window.scrollTo(0, 0) })
     await layout()
     assert(await check.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight))
     assert.match(await page.locator('.privacy').innerText(), /No MCA registry verification/)
     assert(await page.locator('.privacy').isVisible())
-    assert.deepEqual(await page.locator('.example').allTextContents(), ['CIN ' + sample.split('\n')[0], 'LLPIN AAA-1234'])
+    assert.deepEqual(await page.locator('.example').allTextContents(), ['CIN L17110MH1973PLC019786', 'LLPIN AAA-1234'])
     await shot('empty-' + width)
     await load.click()
     assert.equal(await input.inputValue(), sample)
-    assert.equal(await countText(), '6 identifiers')
+    assert.equal(await countText(), '11 identifiers')
     assert.equal(await entries.count(), 0)
     await check.click()
     await page.locator('#results-heading:focus').waitFor()
-    assert.equal(await entries.count(), 6)
+    assert(await page.evaluate(() => document.querySelector('#results-heading').getBoundingClientRect().top >=
+      document.querySelector('.site-header').getBoundingClientRect().bottom))
+    assert.equal(await entries.count(), 11)
     assert.equal(await page.locator('table').count(), width >= 960 ? 1 : 0)
     assert.equal(await page.locator('.trust p').innerText(), trust)
     assert.equal(await page.getByRole('complementary').count(), 0)
     assert.equal(await page.locator('thead th[scope=col]').count(), width >= 960 ? 8 : 0)
-    assert.equal(await page.locator('article dt').count(), width >= 960 ? 0 : 30)
-    assert.deepEqual(await counts(), ['6', '4', '2', '1'])
-    assert.equal(await entries.locator('.field-source').count(), 2)
-    for (const i of [3, 5]) {
+    assert.equal(await page.locator('article dt').count(), width >= 960 ? 0 : 55)
+    assert.deepEqual(await counts(), ['11','8','3','3','1'])
+    assert.equal(await entries.locator('.field-source').count(), 3)
+    for (const i of [4, 8, 10]) {
       assert.match(await entries.nth(i).locator('.field-source').innerText(), /fields from input only.*Unverified/)
     }
-    assert.equal(await page.locator('#totals').textContent(), '6 checked, 4 valid, 2 invalid, 1 needs review.')
+    assert.equal(await page.locator('#totals').textContent(), '11 checked, 8 valid, 3 invalid, 3 need review, 1 duplicate.')
     assert.match(await entries.first().innerText(), /019786/)
-    assert.match(await entries.nth(1).innerText(), /Ladakh/)
-    assert.match(await entries.nth(2).innerText(), /Not encoded/)
-    assert.equal((await entries.nth(2).innerText()).match(/Not applicable/g)?.length, 2)
-    assert.equal((await entries.nth(2).innerText()).match(/Not encoded/g)?.length, 2)
-    assert.match(await entries.nth(2).innerText(), /Valid format/)
-    assert.match(await entries.nth(3).innerText(), /Invalid under supported rules/)
-    assert.match(await entries.nth(4).innerText(), /Needs review/)
-    assert.match(await entries.nth(5).innerText(), /Invalid format/)
-    assert.equal(await entries.nth(5).locator('.warning').count(), 0)
-    assert.match(await entries.nth(5).innerText(), /position 4.*position 3/)
-    assert.doesNotMatch(await entries.nth(5).innerText(), /Serial/)
+    assert.match(await entries.nth(3).innerText(), /Ladakh/)
+    assert.equal((await entries.nth(1).innerText()).match(/Not applicable/g)?.length, 2)
+    assert.equal((await entries.nth(1).innerText()).match(/Not encoded/g)?.length, 2)
+    assert.match(await entries.nth(1).innerText(), /Valid format/)
+    assert.match(await entries.nth(2).innerText(), /Duplicate of line 1/)
+    assert.match(await entries.nth(4).innerText(), /Insert an ASCII hyphen/)
+    assert.match(await entries.nth(8).innerText(), /Invalid under supported rules/)
+    assert.match(await entries.nth(9).innerText(), /Needs review/)
+    const zeroSerial = await entries.nth(9).locator('.anatomy').ariaSnapshot()
+    assert.match(zeroSerial, /Serial.*Needs review/i)
+    assert.doesNotMatch(zeroSerial, /error/i)
+    assert.doesNotMatch(await entries.nth(1).locator('.anatomy').ariaSnapshot(), /needs review|error/i)
+    assert.match(await entries.last().innerText(), /Invalid format/)
+    assert.equal(await entries.last().locator('.warning').count(), 0)
+    assert.match(await entries.last().innerText(), /position 4.*position 3/)
+    assert.doesNotMatch(await entries.last().innerText(), /Serial/)
     await layout()
     await shot('results-' + width)
     await page.keyboard.press('Tab')
     assert(await visibleFocus(filters.first()))
     await page.keyboard.press('Tab')
     await page.keyboard.press('Space')
-    assert.equal(await entries.count(), 4)
-    for (const [i, lines] of [[1, [1,2,3,5]], [2, [4,6]], [3, [5]], [0, [1,2,3,4,5,6]]]) {
+    assert.equal(await entries.count(), 8)
+    for (const [i, lines] of [[1, [1,3,4,5,7,8,9,11]], [2, [6,10,12]], [3, [7,8,11]], [4, [4]], [0, [1,3,4,5,6,7,8,9,10,11,12]]]) {
       await filters.nth(i).click()
       assert.equal(await filters.nth(i).getAttribute('aria-pressed'), 'true')
-      assert.deepEqual(await counts(), ['6', '4', '2', '1'])
+      assert.deepEqual(await counts(), ['11','8','3','3','1'])
       const displayed = await page.locator('tbody th, .card-title h3').allInnerTexts()
       assert.deepEqual(displayed.map(v => Number(v.replace('Line ', ''))), lines)
     }
@@ -169,13 +178,13 @@ try {
 
   await input.fill('U62011ZZ2099FLC000000\n\nX17A10MH1973PLC01978B\n  abc-12o4\t\nU22211PN1872PTC000006')
   await check.click()
-  assert.deepEqual(await counts(), ['4','1','3','1'])
+  assert.deepEqual(await counts(), ['4','1','3','1','0'])
   assert.equal(await entries.first().locator('.issues li').count(), 4)
   assert.equal(await entries.first().locator('.badges span').count(), 2)
   assert.equal(await entries.nth(1).locator('.issues li').count(), 3)
   assert.equal(await entries.nth(2).locator('.identifier').textContent(), '  abc-12o4\t')
   assert.match(await entries.last().innerText(), /Pune jurisdiction/)
-  await filters.last().click()
+  await filters.nth(3).click()
   assert.equal(await entries.count(), 1)
   assert.match(await entries.first().innerText(), /Invalid under supported rules/)
   await input.fill('AAA-1234')
@@ -187,12 +196,12 @@ try {
   console.log('Overlapping warnings, ordered issues, raw text, historical notes and empty filter passed')
 
   // Exercise the independent release fixtures on both result layouts.
-  const submitLines = async (lines, expected) => {
+  const submitLines = async (lines, expected, duplicates = 0) => {
     await input.fill(lines.join('\n'))
     assert.equal(await entries.count(), 0)
     await check.click()
     await page.locator('#results-heading:focus').waitFor()
-    assert.deepEqual(await counts(), expected.map(String))
+    assert.deepEqual(await counts(), [...expected, duplicates].map(String))
     assert.equal(await entries.count(), expected[0])
     await layout()
   }
@@ -203,7 +212,7 @@ try {
     await page.getByRole('button', { name: 'LLPIN AAA-1234' }).click()
     assert.equal(await input.inputValue(), 'AAA-1234\u00a0\nAAA-1234')
     await check.click()
-    assert.deepEqual(await counts(), ['2','1','1','0'])
+    assert.deepEqual(await counts(), ['2','1','1','0','0'])
     assert.match((await messages(0))[0], /non-breaking space \(U\+00A0\) at position 9/)
     await submitLines(['L01631KA2010PTC096843','U74999RJ1856PLC000649','?', 'AAA–1234', 'AAA-１２３４'], [5,2,3,1])
     assert.match((await messages(1))[0], /1856.*unusually early.*MCA/)
@@ -218,7 +227,7 @@ try {
     assert.match(await page.locator('.accordion-panel:visible').innerText(), /Unavailable.*Unresolved[\s\S]*Not encoded.*Not applicable/)
     await page.keyboard.press('Space')
     assert.equal(await help.getAttribute('aria-expanded'), 'false')
-    await submitLines(['  l17110mh1973plc019786', '', 'AAA-2020', 'L17110MH1973PLC019786'], [3,3,0,0])
+    await submitLines(['  l17110mh1973plc019786', '', 'AAA-2020', 'L17110MH1973PLC019786'], [3,3,0,0], 1)
     assert.deepEqual(await page.locator('.identifier').allInnerTexts(),
       ['L17110MH1973PLC019786', 'AAA-2020', 'L17110MH1973PLC019786'])
     assert.deepEqual(await page.locator('tbody th, .card-title h3').evaluateAll(
@@ -231,6 +240,12 @@ try {
 
     await submitLines(['U12345ZZ9999XYZ123456', 'X17A10MH1973PLC01978B', 'U62011ZZ2099FLC000000',
       'AAA-1234BBB-5678', 'U6201KA2020 PTC123456'], [5,0,5,1])
+    const mixed = await entries.nth(2).locator('.anatomy').ariaSnapshot()
+    assert.match(mixed, /State.*Error/i)
+    assert.match(mixed, /Year.*Error/i)
+    assert.match(mixed, /Type.*Needs review/i)
+    assert.match(mixed, /Number.*Needs review/i)
+    assert.match(await entries.nth(1).locator('.anatomy').ariaSnapshot(), /Industry.*Error/i)
     const domain = await entries.first().innerText()
     for (const label of ['Company','Unlisted','Industry 12345','Registration 123456','Invalid under supported rules','Unavailable']) {
       assert(domain.includes(label), label)
@@ -251,7 +266,7 @@ try {
     await filters.nth(1).click()
     assert.equal(await entries.count(), 0)
     assert.match(await page.locator('.no-matches').innerText(), /No identifiers match/)
-    assert.deepEqual(await counts(), ['5','0','5','1'])
+    assert.deepEqual(await counts(), ['5','0','5','1','0'])
     await page.getByRole('button', {name: 'Show all results'}).click()
     assert.equal(await entries.count(), 5)
 
@@ -279,6 +294,58 @@ try {
     console.log(width + 'px: release fixtures B–E and invisible suffixes passed')
   }
 
+  // Exercise real local downloads and stub clipboard writes to protect the user's clipboard.
+  const csv = page.getByRole('button', {name: /Export CSV/})
+  const copy = page.getByRole('button', {name: 'Copy cleaned column'})
+  const downloadCsv = async () => {
+    const [file] = await Promise.all([page.waitForEvent('download'), csv.click()])
+    const data = readFileSync(await file.path(), 'utf8')
+    assert(data.startsWith('\uFEFF"Line"'))
+    await file.delete()
+    return data.trimEnd().split('\r\n').slice(1)
+  }
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {
+      writeText: async text => { window.copiedColumn = text },
+    }})
+  })
+  for (const width of [360, 1440]) {
+    await page.setViewportSize({width, height: 900})
+    const source = ['', ' aaa-0001 ', '', ...Array(51).fill('AAA-0001'), '=1+1', '']
+    await input.fill(source.join('\n'))
+    await check.click()
+    assert.deepEqual(await counts(), ['53','52','1','0','51'])
+    await page.getByRole('button', {name: 'Next'}).click()
+    await filters.last().click()
+    assert.equal(await page.locator('.range').innerText(), 'Duplicates · Showing 1–50 of 51')
+    await page.getByRole('button', {name: 'Next'}).click()
+    assert.match(await entries.first().innerText(), /Duplicate of line 2/)
+    const repeats = await downloadCsv()
+    assert.equal(repeats.length, 51)
+    assert.match(repeats[0], /^"4","AAA-0001","AAA-0001","Valid format","No","2"/)
+    assert.match(repeats.at(-1), /^"54",/)
+    await copy.click()
+    assert.equal(await page.evaluate(() => window.copiedColumn),
+      ['', 'AAA-0001', '', ...Array(51).fill('AAA-0001'), "'=1+1", ''].join('\n'))
+    await filters.first().click()
+    const all = await downloadCsv()
+    assert.equal(all.length, 53)
+    assert.match(all.at(-1), /^"55","'=1\+1","'=1\+1"/)
+    await filters.nth(3).click()
+    assert(await csv.isDisabled())
+    await layout()
+  }
+  await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw Error('denied') } })
+  await copy.click()
+  const fallback = page.getByLabel('Cleaned column', {exact:true})
+  assert.equal(await fallback.inputValue(), await page.evaluate(() => window.copiedColumn))
+  await fallback.focus()
+  assert(await fallback.evaluate(el => el.selectionStart === 0 && el.selectionEnd === el.value.length))
+  await clear.click()
+  assert.equal(await fallback.count(), 0)
+  await page.evaluate(() => { delete navigator.clipboard; delete window.copiedColumn })
+  console.log('Duplicate filtering, local CSV, aligned copy and clipboard fallback passed')
+
   await page.setViewportSize({ width: 1440, height: 900 })
   await input.fill(Array(50).fill('AAA-1234').join('\n'))
   await check.click()
@@ -290,7 +357,7 @@ try {
   await page.locator('.range').evaluate(el => {
     el.addEventListener('focus', () => { el.dataset.atFocus = el.textContent })
   })
-  for (const control of [...await filters.all(), page.getByRole('button', {name:'Next'})]) {
+  for (const control of [...await filters.all(), ...await page.locator('.spreadsheet-actions button').all(), page.getByRole('button', {name:'Next'})]) {
     await page.keyboard.press('Tab')
     assert(await visibleFocus(control))
   }
@@ -381,10 +448,10 @@ try {
         requestAnimationFrame(measure)
       }))
       if (trial > 0) times.push(Number(ms.toFixed(1)))
-      assert.deepEqual(await counts(), invalid ? ['10,000','0','10,000','0'] : ['10,000','10,000','0','0'])
+      assert.deepEqual(await counts(), invalid ? ['10,000','0','10,000','0','9,999'] : ['10,000','10,000','0','0','9,999'])
       assert.equal(await page.locator('#totals').textContent(), invalid
-        ? '10,000 checked, 0 valid, 10,000 invalid, 0 need review.'
-        : '10,000 checked, 10,000 valid, 0 invalid, 0 need review.')
+        ? '10,000 checked, 0 valid, 10,000 invalid, 0 need review, 9,999 duplicates.'
+        : '10,000 checked, 10,000 valid, 0 invalid, 0 need review, 9,999 duplicates.')
       assert.equal(await entries.count(), 50)
       assert.equal(await page.locator('.pagination span').innerText(), 'Page 1 of 200')
       assert.equal(await entries.locator('.issues li').count(), invalid ? 150 : 0)

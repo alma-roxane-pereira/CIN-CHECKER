@@ -1,0 +1,29 @@
+flowchart TD
+    user([Browser user]) -->|paste or sample| form[Multiline input<br/>with source line numbers]
+    host[Vercel<br/>static assets and function] -->|HTTPS| form
+    form -->|raw text, Kolkata year| engine
+
+    subgraph engine ["Domain: pure, no React, DOM, clock or network"]
+        normalize[Normalize and classify] --> validate[Validate against<br/>local reference data]
+        validate --> batch[Track lines, duplicates,<br/>verdicts and totals]
+    end
+
+    batch --> results[Filters, 50-row pages,<br/>breakdown and MCA notice]
+    results --> editor[Line editor<br/>rechecks the whole batch]
+    editor --> form
+    results --> export[CSV export and<br/>cleaned column copy]
+    export --> device[Local download<br/>and clipboard]
+
+    results -.->|one confirmed CIN| dialog[Company details dialog]
+    dialog -->|JSON POST| api["/api/company<br/>server function"]
+    api -->|CIN filter plus server-only key| gov[(data.gov.in<br/>MCA Company Master Data)]
+    gov -->|exact match only| dialog
+
+    classDef browser fill:#fbebff,stroke:#6f3f7c,stroke-width:1.5px,color:#192839
+    classDef domain fill:#ecfdf3,stroke:#15803d,stroke-width:1.5px,color:#101828
+    classDef server fill:#fff6ed,stroke:#e07000,stroke-width:1.5px,color:#192839
+    classDef ext fill:#f3f4f6,stroke:#626675,stroke-width:1.5px,color:#192839
+    class form,results,editor,export,dialog browser
+    class normalize,validate,batch domain
+    class api,host server
+    class gov,device,user ext

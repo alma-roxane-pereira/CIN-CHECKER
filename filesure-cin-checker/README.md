@@ -4,13 +4,15 @@ Paste one Indian Corporate Identity Number (CIN) or Limited Liability Partnershi
 
 [Live checker](https://cinchecker-eight.vercel.app/) · [GitHub repository](https://github.com/alma-roxane-pereira/CIN-CHECKER) · [Design reference](docs/design-reference.md) · [QA evidence](docs/frontend-qa.md) · [Release checklist](docs/release-checklist.md)
 
+Reviewing this project? The [five-minute path and documentation map](../README.md#start-here-about-five-minutes) in the root README says what to read and what to skip. This guide is the detailed reference.
+
 > **What the results mean**
 >
 > This tool validates identifier formats and supported encoded values. It does not confirm issuance, registration or current status with the Ministry of Corporate Affairs (MCA). Historical reference coverage may be incomplete.
 
 ## Try it locally
 
-Use Node.js 24 and npm. The release was checked with Node 24.9.0 and npm 11.6.0. From the Git root of a checkout containing the frontend, run
+Use Node.js 24 and npm. The release was checked with Node 24.9.0, npm 11.6.0, React 19, Vite 7 and Vitest 4. From the Git root of a checkout containing the frontend, run
 
 ```sh
 cd filesure-cin-checker
@@ -20,7 +22,7 @@ npm run dev
 
 Open the address printed by Vite, normally `http://localhost:5173`. On Windows, use `npm.cmd` if PowerShell blocks npm scripts. Local format checks need no API key.
 
-1. Enter one identifier or paste a column and select **Check identifiers**. **Try sample** runs immediately. If you already entered a list, **Back to my list** restores it in this tab. **Clear all** clears both lists. Editing sample lines keeps you in sample mode. **Back to input** returns to a personal list without erasing the results.
+1. Enter one identifier or paste a column and select **Check identifiers**. **Try sample** runs immediately. While the sample is loaded, the form toggle reads **Restore list** if you already entered a list and **Exit sample** if you did not, and the control above the sample results reads **Back to my list** or **Check my own list**. **Clear all** clears both lists; with no saved list the same control reads **Clear**. Editing sample lines keeps you in sample mode. **Back to input** returns to a personal list without erasing the results.
 2. The sample starts with the PRD mixed paste. Its 12 lines contain one blank and 11 identifiers. Eight pass, three fail, three need review and one repeats line 1.
 3. CIN results show the entity, listing, state or territory, year and company type immediately. LLPIN results show the prefix and serial when readable. Select **Show breakdown** for the individual segments. Select **Edit** to correct one line. **Save and recheck** updates the full input and recounts duplicates. Escape cancels the edit.
 4. For batches, use the **All results** selector on phones or the filter buttons on larger screens. Choose **All**, **Valid**, **Invalid**, **Needs review** or **Duplicates**. Each repeat shows the first matching source line. Changing filters returns to page one. Pagination stays above the list as you scroll.
@@ -29,17 +31,21 @@ Open the address printed by Vite, normally `http://localhost:5173`. On Windows, 
 
 ## Optional company lookup
 
-Choose **Try sample**, open **Company details** on line 1 and select **Look up company**. Only the confirmed CIN goes to the server and data.gov.in. [See the phone result](docs/qa/checker-company.png). Company lookup is available for CINs only.
+Choose **Try sample**, open **Company details** on line 1 and select **Look up company**. The row opens a modal dialog that shows the CIN and sends nothing until you select the button. Only the confirmed CIN goes to the server and data.gov.in; the rest of your list never leaves the browser. [See the phone result](docs/qa/checker-company.png). Company lookup is offered for valid CINs only, never for LLPINs.
 
-The [MCA Company Master Data resource](https://data.gov.in/resource/registrars-companies-roc-wise-company-master-data) lists coverage through 3 November 2023. The displayed dataset update date can be newer. A missing record does not make a CIN invalid.
+A match displays the registered name and, when the published record carries them, reported status, Registrar of Companies, registration date, company class, registered office, industry, authorised capital and paid-up capital. Capital figures are shown in Indian digit grouping and dates in Indian format. Only a record whose CIN equals the one you confirmed is displayed; anything else is reported as unavailable. Closing the dialog aborts a request in flight and returns focus to the row.
 
-For local lookups, set `DATA_GOV_IN_API_KEY` in the ignored `filesure-cin-checker/.env.local` file and restart Vite. Keep the key server-side and never add a `VITE_` prefix. On Vercel, set the project root to `filesure-cin-checker`, configure the same variable for the target environment and deploy again. A static copy of `dist/` alone cannot serve the API. Without a key, format checking still works.
+The dialog reports four outcomes besides a match: no exact record in the dataset, lookup not set up on the site, too many lookups within a minute, and a general retrieval failure. The last two offer **Try again**. The server accepts only same-origin JSON POSTs of at most 128 bytes containing a single well-formed CIN, allows 60 upstream calls per minute per instance, times out after eight seconds, and relays only the listed fields, never upstream messages, URLs or the API key. Nothing about a lookup is stored.
+
+The [MCA Company Master Data resource](https://data.gov.in/resource/registrars-companies-roc-wise-company-master-data) lists coverage through 3 November 2023. The dataset update date shown beneath a match can be newer. A missing record does not make a CIN invalid.
+
+For local lookups, set `DATA_GOV_IN_API_KEY` in the ignored `filesure-cin-checker/.env.local` file and restart Vite. A plugin in [vite.config.mjs](vite.config.mjs) runs the production handler at `/api/company` during both `npm run dev` and `npm run preview`, so no separate API process is needed. Keep the key server-side and never add a `VITE_` prefix. On Vercel, set the project root to `filesure-cin-checker`, configure the same variable for the target environment and deploy again. A static copy of `dist/` alone cannot serve the API. Without a key, format checking still works.
 
 ## Screenshots
 
 ![Desktop input and interactive CIN example](docs/qa/checker-desktop.png)
 
-[Phone input](docs/qa/checker-phone.png) · [Batch results](docs/qa/checker-batch.png) · [Invalid filter](docs/qa/checker-invalid.png) · [CIN](docs/qa/checker-single.png) · [LLPIN](docs/qa/checker-llpin.png) · [LLP batch](docs/qa/checker-llp-table.png) · [What you get](docs/qa/checker-guide.png)
+[Phone input](docs/qa/checker-phone.png) · [Batch results](docs/qa/checker-batch.png) · [Invalid filter](docs/qa/checker-invalid.png) · [CIN](docs/qa/checker-single.png) · [LLPIN](docs/qa/checker-llpin.png) · [LLP batch](docs/qa/checker-llp-table.png) · [Company lookup](docs/qa/checker-company.png) · [What you get](docs/qa/checker-guide.png)
 
 These captures show the local build. The public link may serve an earlier release.
 
@@ -84,7 +90,7 @@ React 19, strict TypeScript, Vite and plain CSS build the frontend. A server fun
 | [spreadsheet.ts](src/domain/spreadsheet.ts) and [SpreadsheetActions.tsx](src/SpreadsheetActions.tsx) | Format filtered CSV and the aligned column in memory. Start a local download or copy on request. |
 | [classify.ts](src/domain/classify.ts) and [validateIdentifier.ts](src/domain/validateIdentifier.ts) | Recognize shapes, validate segments and return decoded fields and diagnostics. |
 | [Results.tsx](src/Results.tsx), [ResultsList.tsx](src/ResultsList.tsx) and [LineEditor.tsx](src/LineEditor.tsx) | Filter before pagination, manage keyboard focus, show issues and edit one source line at a time. |
-| [CompanyLookup.tsx](src/CompanyLookup.tsx) and [company.ts](api/company.ts) | Confirm one CIN, request its published company record and display only an exact match. |
+| [CompanyLookup.tsx](src/CompanyLookup.tsx) and [company.ts](api/company.ts) | Confirm one CIN in a dialog, request its published company record through the server function and display only an exact match. The handler validates the request, limits its own rate, times out and filters the fields it returns. |
 | [Anatomy.tsx](src/Anatomy.tsx) | Slice an identifier into labelled segments using the positions the domain already reports. Presentation only. |
 | [SiteHeader.tsx](src/SiteHeader.tsx) and [SiteFooter.tsx](src/SiteFooter.tsx) | Navigation, the Free Tools menu and the prototype disclaimer. |
 | [Content.tsx](src/Content.tsx) | Interactive examples, field guide, steps, questions and format reference. |
@@ -103,11 +109,11 @@ npm run test:browser
 npm run preview
 ```
 
-Vitest runs the domain and server tests with simulated government responses for lookups. The build repeats strict checking and emits `dist/`. The [Playwright regression script](tests/browser.mjs) starts and stops its own production preview. It uses Playwright Chromium when available, otherwise installed Chrome. If neither is available, install the browser binary with `npx playwright install chromium`. Fresh captures go to ignored `test-results/`. The final preview command is optional for manual inspection.
+Vitest runs the domain and server tests across four files, 197 tests in the latest run, with simulated government responses for lookups. The build repeats strict checking and emits `dist/`. The [Playwright regression script](tests/browser.mjs) starts and stops its own production preview. It uses Playwright Chromium when available, otherwise installed Chrome. If neither is available, install the browser binary with `npx playwright install chromium`. Fresh captures go to ignored `test-results/`. The final preview command is optional for manual inspection.
 
 ## Local QA results
 
-Measured on the local build, 31 December 2026.
+Measured on the local build, 31 December 2026, with Node 24.9.0 and npm 11.6.0.
 
 | Check | Result |
 | --- | --- |

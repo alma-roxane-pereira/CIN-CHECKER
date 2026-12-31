@@ -1,6 +1,41 @@
 # Local checker architecture
 
-The static application uses React 19, strict TypeScript, Vite and plain CSS. The [approved scope](approved-amendments.md) governs implementation. The [original diagram](architecture.webp) is retained for provenance and includes deferred options.
+The application uses React 19, strict TypeScript, Vite and plain CSS. Everything except the optional company lookup runs in the browser. The [approved scope](approved-amendments.md) governs implementation.
+
+## Current shape
+
+![Current architecture: browser input, pure domain engine, results, export, and the confirmed single-CIN path through the server function to data.gov.in](architecture-current.png)
+
+The definition is [architecture-current.mmd](architecture-current.mmd). The same Mermaid source is inlined below so the diagram renders and stays editable on GitHub.
+
+```mermaid
+flowchart TD
+    user([Browser user]) -->|paste or sample| form[Multiline input<br/>with source line numbers]
+    host[Vercel<br/>static assets and function] -->|HTTPS| form
+    form -->|raw text, Kolkata year| engine
+
+    subgraph engine ["Domain: pure, no React, DOM, clock or network"]
+        normalize[Normalize and classify] --> validate[Validate against<br/>local reference data]
+        validate --> batch[Track lines, duplicates,<br/>verdicts and totals]
+    end
+
+    batch --> results[Filters, 50-row pages,<br/>breakdown and MCA notice]
+    results --> editor[Line editor<br/>rechecks the whole batch]
+    editor --> form
+    results --> export[CSV export and<br/>cleaned column copy]
+    export --> device[Local download<br/>and clipboard]
+
+    results -.->|one confirmed CIN| dialog[Company details dialog]
+    dialog -->|JSON POST| api["/api/company<br/>server function"]
+    api -->|CIN filter plus server-only key| gov[(data.gov.in<br/>MCA Company Master Data)]
+    gov -->|exact match only| dialog
+```
+
+The dotted path is the only one that leaves the browser, and only after the person confirms it. The rest of the batch stays in memory. Green marks the pure domain, orange the server side, lavender the browser interface.
+
+### Original diagram
+
+The [original diagram](architecture.webp) is retained for provenance. It predates the company lookup and the line editor, so it shows a purely static host with no server function and no government data source. Read it as a record of the engine-phase plan, not as a description of this build. [ADR 001](decisions/001-client-side-architecture.md) records why the no-backend decision changed.
 
 ## From paste to result
 

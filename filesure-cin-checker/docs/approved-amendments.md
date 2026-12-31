@@ -22,4 +22,6 @@
 
 After the D10 engine phase, the owner approved the lavender React interface, sample loading, live nonblank count, separate review indicator, all four filters and responsive results. The [frontend verification](frontend-qa.md) is approved and product features are frozen. Local release preparation is authorized. Commits, pushes and deployment still require explicit authorization.
 
-The checker displays the registration limitation beside results. No backend, telemetry, input persistence, external lookup or runtime AI.
+The checker displays the registration limitation beside results. No telemetry, input persistence or runtime AI.
+
+On 31 December 2026 the owner added an optional company lookup in commit `0f60cda`, superseding the "no backend, no external lookup" position recorded above. A server function queries the published MCA Company Master Data resource on data.gov.in for one confirmed CIN at a time. Format validation stays local and automatic requests stay prohibited.

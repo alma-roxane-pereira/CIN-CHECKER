@@ -4,6 +4,13 @@
 
 [Public checker](https://cinchecker-eight.vercel.app/) verified signed out on desktop and mobile with duplicate filtering and CSV export. The following usability changes are local.
 
+## Company lookup
+
+- [x] Added the optional company lookup: a confirmation dialog, the `/api/company` server function, a Vite plugin that runs the same handler in development and preview, and the data.gov.in MCA Company Master Data query. Only a confirmed CIN is sent, and only an exact CIN match is displayed.
+- [x] Covered by `tests/company.test.ts` with simulated government responses for a match, a missing record and a service error. The full suite is 197 tests across four files on Node 24.9.0.
+- [x] Verified that the production bundle contains neither the API key nor the upstream URL, and that format checking still works with no key configured.
+- [ ] Before the public rerun, confirm `DATA_GOV_IN_API_KEY` is set for the target Vercel environment. A static copy of `dist/` alone cannot serve the API.
+
 ## Mobile usability and diagnostics
 
 - [x] Ran `npm.cmd test` (197 passing), `npm.cmd run build` (including strict TypeScript), `npm.cmd run test:browser` and `node tests/scan.mjs`. The 28 automated axe checks reported zero violations. [Local captures](../README.md#screenshots) show the current controls.
@@ -67,9 +74,9 @@ The [benchmark method](frontend-qa.md) times Check to the settled first page and
 
 ## Required evidence before submission
 
-- [x] [GitHub repository](https://github.com/alma-roxane-pereira/CIN-CHECKER) verified public without authentication. At review, [main at 070d913](https://github.com/alma-roxane-pereira/CIN-CHECKER/commit/070d91360ad3bd1eb31b0540aeb4bb40b54f93eb) contained the engine phase only.
+- [x] [GitHub repository](https://github.com/alma-roxane-pereira/CIN-CHECKER) verified public without authentication. `main` is now at `0f60cda`, "Added Gov data API and features", which contains the full frontend, the `api/company.ts` server function, the Vite development and preview plugin, the tests and the chat exports. The earlier `070d913` review point covered the engine phase only. At the last check `git rev-list --left-right --count origin/main...HEAD` reported zero on both sides.
 - [ ] Confirm completeness of the ChatGPT exports in [ai-chats](../ai-chats/). A Markdown file named `CIN Checker Guidance.md` is present.
-- [ ] Verify completeness of the three Codex transcripts and any later sessions. Two Claude Code evaluation exports are present for [30 December](../ai-chats/2026-12-30-214400-act-as-an-independent-senior-product-evaluator-s.md) and [31 December](../ai-chats/2026-12-31-101605-act-as-an-independent-senior-product-evaluator-s.md). The latter is linked here because its index entry is malformed. Confirm all implementation prompts and responses are included.
+- [ ] Verify completeness of the four Codex transcripts and any later sessions. The fourth, `codex-session-01a2ca6f…`, covers the design project assessment flow and is still untracked. An identical copy sits at the repository root; publish the `ai-chats/` copy only and leave the root duplicate out. Two Claude Code evaluation exports are present for [30 December](../ai-chats/2026-12-30-214400-act-as-an-independent-senior-product-evaluator-s.md) and [31 December](../ai-chats/2026-12-31-101605-act-as-an-independent-senior-product-evaluator-s.md); the [index](../ai-chats/chat-links.md) now lists both as table rows. Confirm all implementation prompts and responses are included.
 - [ ] Match each ChatGPT and any Claude.ai conversation to its share link and Markdown file. The [index](../ai-chats/chat-links.md) lists two ChatGPT links. Their accessibility and coverage remain unverified. Open links signed out and check that each export contains the complete user prompts and replies.
 - [ ] Review original exports for secrets and unrelated private information before making them public. If sensitive material appears, stop and resolve the disclosure issue with the owner. Do not fabricate, summarize or silently edit the transcripts.
 - [ ] Publish the complete reviewed release to GitHub and verify it signed out.
@@ -94,6 +101,7 @@ The expected remote is `https://github.com/alma-roxane-pereira/CIN-CHECKER.git`.
 ```sh
 git add -- .gitignore README.md filesure-cin-checker/README.md filesure-cin-checker/docs
 git add -- filesure-cin-checker/index.html filesure-cin-checker/package.json filesure-cin-checker/package-lock.json filesure-cin-checker/tsconfig.json
+git add -- filesure-cin-checker/vite.config.mjs filesure-cin-checker/api
 git add -- filesure-cin-checker/public filesure-cin-checker/src filesure-cin-checker/tests
 git add -- filesure-cin-checker/ai-chats
 git diff --cached --name-status

@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from 'react'
 import { entities, statusOf, verdictOf, type BatchRow as Row } from './domain/processBatch'
 import { Anatomy, segmentsFor } from './Anatomy'
 import { Icon } from './Icon'
+import { CompanyLookup } from './CompanyLookup'
 const llpColumns = ['Entity', 'Prefix', 'Serial number']
 const columns = ['Entity', 'Listing', 'State / Territory', 'Year', 'Company type']
 const narrow = window.matchMedia('(max-width: 959px)')
@@ -55,9 +56,9 @@ function hasAlignedFields(row: Row) {
 
 type Edit = (row: Row) => void
 
-type RowProps = { row: Row, mobile: boolean, single: boolean, llpTable: boolean, onEdit: Edit }
+type RowProps = { row: Row, mobile: boolean, single: boolean, llpTable: boolean, onEdit: Edit, onLookup: (cin: string) => void }
 
-function ResultRow({ row, mobile, single, llpTable, onEdit }: RowProps) {
+function ResultRow({ row, mobile, single, llpTable, onEdit, onLookup }: RowProps) {
   const { fields, lineNumber } = row
   const llp = row.kind === 'LLPIN'
   const [expanded, setExpanded] = useState(single && !llp)
@@ -90,6 +91,14 @@ function ResultRow({ row, mobile, single, llpTable, onEdit }: RowProps) {
     onClick={() => setExpanded(!expanded)}>
     {toggleText} <Icon name="chevron" size={15} />
   </button>
+  const actions = <div className="row-actions">
+    {edit}{toggle}
+    {row.kind === 'CIN' && statusOf(row).valid &&
+      <button type="button" className="company-lookup" aria-haspopup="dialog"
+        aria-label={'Company details for line ' + lineNumber} onClick={() => onLookup(row.normalized)}>
+        <Icon name="building" size={14} /> Company details
+      </button>}
+  </div>
   const caveat = !statusOf(row).valid && row.kind !== 'UNKNOWN' &&
     <p className="field-source">Decoded from the input only. Check these details before using them.</p>
   const extra = <>
@@ -121,7 +130,7 @@ function ResultRow({ row, mobile, single, llpTable, onEdit }: RowProps) {
         <div key={label}><dt>{label}</dt><dd>{content}</dd></div>
       )}
     </dl>}
-    <div className="row-actions">{edit}{toggle}</div>
+    {actions}
     {expanded && hasExtra && extra}
   </article>
 
@@ -129,7 +138,7 @@ function ResultRow({ row, mobile, single, llpTable, onEdit }: RowProps) {
   return <tbody>
     <tr>
       <th scope="row">{lineNumber}</th>
-      <td><Identifier row={row} /><div className="row-actions">{edit}{toggle}</div></td>
+      <td><Identifier row={row} />{actions}</td>
       <td><Status row={row} /></td>
       {llp ? <>
         <td>LLP</td>
@@ -153,12 +162,12 @@ function ResultRow({ row, mobile, single, llpTable, onEdit }: RowProps) {
 }
 
 export function ResultsList({ rows, single, onEdit }: { rows: Row[], single: boolean, onEdit: Edit }) {
+  const [cin, setCin] = useState<string | null>(null)
   const mobile = useSyncExternalStore(subscribe, () => narrow.matches) || single
   const llpTable = !mobile && rows.every(row => row.kind === 'LLPIN')
   const entries = rows.map(row => <ResultRow key={row.lineNumber} row={row} mobile={mobile}
-    single={single} llpTable={llpTable} onEdit={onEdit} />)
-  if (mobile) return <div className="cards">{entries}</div>
-  return <div className="table-wrapper">
+    single={single} llpTable={llpTable} onEdit={onEdit} onLookup={setCin} />)
+  const list = mobile ? <div className="cards">{entries}</div> : <div className="table-wrapper">
     <table>
       <caption className="sr-only">Checked identifiers by source line</caption>
       <thead><tr>
@@ -167,4 +176,5 @@ export function ResultsList({ rows, single, onEdit }: { rows: Row[], single: boo
       {entries}
     </table>
   </div>
+  return <>{list}{cin && <CompanyLookup cin={cin} onClose={() => setCin(null)} />}</>
 }

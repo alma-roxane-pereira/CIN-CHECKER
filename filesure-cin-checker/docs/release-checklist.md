@@ -6,7 +6,7 @@
 
 ## Mobile usability and diagnostics
 
-- [x] Ran `npm.cmd test` (193 passing), `npm.cmd run build` (including strict TypeScript), `npm.cmd run test:browser` and `node tests/scan.mjs`. The 22 automated axe checks reported zero violations. [Local captures](../README.md#screenshots) show the current controls.
+- [x] Ran `npm.cmd test` (197 passing), `npm.cmd run build` (including strict TypeScript), `npm.cmd run test:browser` and `node tests/scan.mjs`. The 28 automated axe checks reported zero violations. [Local captures](../README.md#screenshots) show the current controls.
 - [x] Verified menu bounds and primary action visibility at ten viewport sizes. Verified sample edits, draft recovery, mobile filters, spreadsheet controls and the 10,000th source number. The [QA notes](frontend-qa.md) include the measurement scope.
 - [ ] After deployment, repeat these checks on the public link. Physical devices, other browser engines and manual screen-reader speech remain open.
 
@@ -115,7 +115,7 @@ Compare the two hashes. Open the public repository signed out and confirm that t
 ## Vercel deployment after authorization
 
 1. In the [Vercel dashboard](https://vercel.com/new), choose **Add New → Project** if needed. Connect GitHub and import `alma-roxane-pereira/CIN-CHECKER`. Confirm the production branch is `main`.
-2. Select the [Vite preset](https://vercel.com/docs/frameworks/frontend/vite). Set **Root Directory** to `filesure-cin-checker`, the folder containing `package.json`. Under [build settings](https://vercel.com/docs/builds/configure-a-build), use install command `npm ci`, build command `npm run build` and output directory `dist` relative to that folder. Use [Node.js 24.x](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions). No environment variables are needed.
+2. Select the [Vite preset](https://vercel.com/docs/frameworks/frontend/vite). Set **Root Directory** to `filesure-cin-checker`, the folder containing `package.json`. Under [build settings](https://vercel.com/docs/builds/configure-a-build), use install command `npm ci`, build command `npm run build` and output directory `dist` relative to that folder. Use [Node.js 24.x](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions). For company lookup, add the server-only `DATA_GOV_IN_API_KEY` in [Vercel environment variables](https://vercel.com/docs/environment-variables/managing-environment-variables) before deploying. Keep `.env.local` out of Git. Format checks require no configuration.
 3. Choose **Deploy**. Check the build log and confirm that the deployment uses the reviewed commit. Copy the assigned production domain from Vercel.
-4. Open that address in a signed-out private window. Verify public access, local fonts, the expanded sample (11 results, 8 valid, 3 invalid, 3 needing review, 1 duplicate), Clear, mobile layout and network activity after page load. Resolve any protection or privacy issue before submission.
+4. Open that address in a signed-out private window. Verify public access, local fonts, the expanded sample (11 results, 8 valid, 3 invalid, 3 needing review, 1 duplicate), Clear, mobile layout and network activity after page load. Confirm that **Company details** on sample line 1 sends only one CIN after confirmation, returns Reliance Industries Limited and exposes no API key. Resolve any protection or privacy issue before submission.
 5. Record the verified URL, update the release checklist and publish the documentation update only with authorization. Check the public page again after any automatic redeployment.

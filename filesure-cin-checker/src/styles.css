@@ -680,9 +680,9 @@ textarea:focus-visible { outline: 2px solid var(--action); outline-offset: 0; bo
 
 .trust {
   display: flex;
-  gap: 12px;
+  gap: 8px;
   margin-top: 20px;
-  padding: 14px 16px;
+  padding: 10px 16px;
   background: var(--lavender-200);
   border: 1px solid var(--lavender-400);
   border-radius: var(--r-card);
@@ -847,6 +847,69 @@ tbody td small {
 }
 .result-card .row-actions button { min-height: 34px; font-size: 13px; }
 .row-actions button:hover { text-decoration: underline; }
+.row-actions .company-lookup { color: var(--action-deep); }
+.result-card .row-actions .company-lookup {
+  background: var(--lavender-200);
+  border-radius: var(--r-button);
+  justify-content: center;
+  padding-inline: 10px;
+}
+@media (max-width: 520px) {
+  .result-card .row-actions .company-lookup { width: 100%; margin-block: 2px 8px; }
+}
+.company-dialog {
+  width: min(520px, 94vw);
+  max-height: 90dvh;
+  padding: 0 22px 22px;
+  border: 0;
+  border-radius: var(--r-card);
+  color: var(--body);
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  overscroll-behavior: contain;
+}
+.company-dialog::backdrop { background: rgb(16 24 40 / 45%); }
+.company-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  padding: 12px 0 6px;
+}
+.results .company-dialog h2 { font-size: 21px; }
+.company-dialog .clear { min-height: 44px; margin-right: -8px; }
+.company-dialog > code { font-size: 14px; color: var(--action-deep); font-weight: 600; }
+.company-dialog p, .company-dialog h3 { margin-top: 15px; }
+.company-dialog h3 { font-size: 17px; line-height: 1.35; }
+.company-dialog dl { margin-top: 12px; }
+.company-dialog dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  padding: 8px 0;
+  gap: 2px 12px;
+  border-top: 1px solid var(--border);
+}
+.company-dialog dt { font-size: 13px; color: var(--muted); font-weight: 450; }
+.company-dialog dd { color: var(--ink); font-weight: 550; }
+.company-dialog a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--action-deep);
+  font-weight: 600;
+  text-decoration: none;
+}
+.company-dialog a:hover { text-decoration: underline; }
+.company-source { padding: 12px; background: var(--lavender-200); border-radius: 10px; font-size: 13px; }
+.company-source span { display: block; margin-top: 4px; }
+@media (max-width: 450px) {
+  .company-dialog { padding: 0 16px 12px; }
+  .company-dialog .actions > * { width: 100%; justify-content: center; }
+}
 .row-toggle[aria-expanded=true] svg { transform: scaleY(-1); }
 .line-editor { border: none; padding: 0; width: min(460px, 92vw); border-radius: var(--r-card); }
 .line-editor::backdrop { background: rgb(16 24 40 / 40%); }
@@ -1153,7 +1216,10 @@ tbody td small {
   .footer-top { grid-template-columns: 1fr; gap: 32px; }
   .band { padding: 44px 0; }
   .band h2 { font-size: 26px; }
-  .stats { display: none; }
+  .stats { margin-top: 30px; gap: 12px; }
+  .stats li { flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+  .stats strong { font-size: 14px; }
+  .stats .feature-icon { width: 36px; height: 36px; border-radius: 10px; }
 }
 
 @media (max-width: 760px) {
@@ -1191,6 +1257,10 @@ tbody td small {
   .lede { font-size: 15px; max-width: min(48%, 260px); margin-top: 16px; line-height: 1.45; text-wrap: balance; }
   .lede span { display: none; }
   .intro { padding-bottom: 26px; }
+  .stats { margin-top: 36px; gap: 8px; }
+  .stats strong { display: block; font-size: 13px; line-height: 1.35; text-wrap: balance; }
+  .stats div span { display: none; }
+  .stats svg { width: 19px; height: 19px; }
   .checker, .line-editor form { padding: 16px; }
   .checker { padding-top: 12px; }
   .workspace { gap: 12px; }
@@ -1248,7 +1318,7 @@ tbody td small {
   .spreadsheet { grid-column: 1/-1; margin: 4px 0; gap: 6px; }
   .spreadsheet-actions { width: 100%; }
   .spreadsheet-actions button { flex: 1 0 auto; min-height: 44px; padding: 8px; }
-  .trust { background: none; border: 0; padding: 0; margin: 12px 0 2px; gap: 7px; }
+  .trust { background: none; border: 0; padding: 0; margin: 12px 0 2px; gap: 6px; }
   .trust p { line-height: 1.45; font-size: 12px; }
   .trust svg { width: 15px; height: 15px; }
   .page-bar.paged { top: 60px; padding: 8px 0; }

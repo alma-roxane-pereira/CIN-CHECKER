@@ -36,6 +36,13 @@ function filtered(rows: BatchRow[], filter: Filter) {
   })
 }
 
+function FormatNotice() {
+  return <div className="trust" role="note">
+    <Icon name="info" />
+    <p><strong>Format checks don’t confirm registration.</strong> Historical codes may be missing.</p>
+  </div>
+}
+
 export function Results({ batch, sample, onRestore, onStart, onReturn, onUpdate }: Props) {
   const [filter, setFilter] = useState<Filter>('total')
   const [page, setPage] = useState(1)
@@ -100,10 +107,6 @@ export function Results({ batch, sample, onRestore, onStart, onReturn, onUpdate 
   }, [revision, single])
 
   const actions = <SpreadsheetActions key={filter + revision} batch={batch} matches={matches} filterLabel={filters[filter]} />
-  const trust = <div className="trust" role="note">
-    <Icon name="info" />
-    <p><strong>Format check only.</strong> No MCA registration or status check. Historical codes may be missing.</p>
-  </div>
 
   return <section className={single ? 'results single' : 'results'} aria-labelledby="results-heading">
     <div className="shell">
@@ -153,7 +156,7 @@ export function Results({ batch, sample, onRestore, onStart, onReturn, onUpdate 
       </label>
       {actions}
     </div>
-    {trust}
+    <FormatNotice />
     </>}
     <p className="update" ref={anchor} tabIndex={-1} role="status">{update}</p>
     {!single && <div className={pages > 1 ? 'page-bar paged' : 'page-bar'}>
@@ -178,7 +181,7 @@ export function Results({ batch, sample, onRestore, onStart, onReturn, onUpdate 
           heading.current?.focus()
         }}>Show all results</button>
       </div>}
-    {single && <>{trust}{actions}</>}
+    {single && <><FormatNotice />{actions}</>}
     {editing && <LineEditor row={editing} onSave={save} onCancel={() => setEditing(null)} />}
     </div>
   </section>

@@ -65,7 +65,7 @@ export function SiteFooter() {
 
       <div className="footer-base">
         <p>Free to use · No account required</p>
-        <p className="footer-privacy"><Icon name="lock" size={14} /> Processed locally · nothing uploaded</p>
+        <p className="footer-privacy"><Icon name="lock" size={14} /> Local format checks · optional CIN lookup</p>
       </div>
     </div>
   </footer>

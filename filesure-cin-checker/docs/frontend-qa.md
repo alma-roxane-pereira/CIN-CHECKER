@@ -296,22 +296,30 @@ The first test run reproduced 13 failures in the old diagnostic messages. The br
 
 | Local check | Result |
 | --- | --- |
-| `npm.cmd test` | 193 passed across three files |
+| `npm.cmd test` | 197 passed across four files |
 | `npm.cmd run build` | Strict TypeScript and Vite passed |
 | `npm.cmd run test:browser` | Open menu and primary button stayed in view at 320, 360, 375, 390, 430, 768, 1024, 1366, 1440 and 1920 CSS pixels. Full sample and long-line checks passed at 320, 360, 390, 768, 960, 1024 and 1440. |
-| `node tests/scan.mjs` | 22 axe-core 4.11.1 scans reported zero violations. Colour contrast required a separate check. The lowest sampled ratios were 4.755 for normal text and 3.797 for large text. |
-| Local privacy | Zero action-triggered requests. No storage, URL or console failures. |
+| `node tests/scan.mjs` | 28 axe-core 4.11.1 scans reported zero violations. Colour contrast required a separate check. The lowest sampled ratios were 4.755 for normal text and 3.797 for large text. |
+| Local privacy | Zero requests during local checks. The optional lookup sends only the selected CIN after confirmation. No storage, URL or console failures. |
 
 A contrast probe initially measured the spare row of the line-number margin against the footer below it. This row is clipped by the scrolling editor. The probe now intersects the measured text rectangles with the visible margin before sampling pixels.
 
-Chrome 159.0.8154.113, Windows x64, Intel Core i7-12700H. After warm-up, three Check-to-render measurements in milliseconds were 137.6, 134.9 and 154.3 for 10,000 valid CINs, and 170.3, 153.1 and 171.0 for 10,000 malformed CINs. Both workloads passed all 200 pages. Timing excludes paste. Other browser probes ran during this test session. The test dispatches a plain-text paste without accessing the system clipboard.
+Chrome 159.0.8154.113, Windows x64, Intel Core i7-12700H. After warm-up, three Check-to-render measurements in milliseconds were 125.4, 95.1 and 107.2 for 10,000 valid CINs, and 114.5, 91.5 and 103.9 for 10,000 malformed CINs. Both workloads passed all 200 pages. Timing excludes paste. Other browser probes ran during this test session. The test dispatches a plain-text paste without accessing the system clipboard.
 
 At 320 pixels, injecting 10,000 lines with Playwright's direct `fill` timed out at 30 seconds. The separate simulated paste exercised the application's large-paste handler and showed source numbers 9996 through 10000 with the full 21-character CIN visible. Automated viewports do not verify physical keyboards, screen-reader speech, Safari or Firefox.
+
+### Optional company lookup
+
+The results notice contains only the format limitation. The company dialog keeps the dataset attribution and shows the Registrar of Companies when available. Browser checks cover the simplified notice and the absence of an empty action row after a successful lookup.
+
+The local preview retrieved an exact match for sample CIN `L17110MH1973PLC019786` from the [government dataset](https://data.gov.in/resource/registrars-companies-roc-wise-company-master-data). The [phone capture](qa/checker-company.png) shows Reliance Industries Limited and ROC Mumbai. Records can predate the dataset update. Automated tests use simulated responses for success, missing records and service errors. The browser build contained neither the configured key nor the upstream API URL.
 
 ### Typography and motion
 
 The refresh uses the locally hosted Geist fonts and the [recorded FileSure styles](design-reference.md). The live site presented a browser verification screen during the visual check, so the heading, skyline and interactive example use original animation sequences.
 
 The browser suite checks that hovering over `MH` highlights Maharashtra and positions 7–8. It also checks pinning, Escape, and switching examples with reduced motion. Chrome touch emulation at widths of 320, 360, 375, 390, 430, 480, 520, 640 and 768 pixels verified the CIN state and LLPIN serial before expanding the field list. The example stayed on one line at each width. The browser suite also checks the visible example, keyboard replay of the skyline and the static SVG under reduced motion. At 20 seconds on the animation timeline only the birds, clouds, flag and reflections were still moving. Chrome touch emulation at 320 and 390 pixels verified pause, resume and replay without a network request. The focus ring now appears immediately, and flipping the disclosure arrows vertically keeps them inside their buttons.
+
+On a 320 × 568 touch viewport the CIN example started below the fold. Its highlights used to finish before the first scroll. The browser regression now checks that all six highlights wait for the example to enter the viewport, then restart alongside the matching field rows when the list opens. It also checks all eight skyline animations, the three benefits, the vertical step connectors and the switch to reduced motion.
 
 The contrast probe initially sampled the orange underline in the title’s line box. It now compares black and white text renders to locate letter shapes and samples the background under those pixels with the text transparent. It runs with reduced motion enabled so that all three captures use the same layout.

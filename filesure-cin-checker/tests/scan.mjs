@@ -91,6 +91,23 @@ try{
    await scan(width+' error')
    await p.click('.sample')
    await scan(width+' sample')
+   await p.click('.company-lookup')
+   await scan(width+' lookup consent')
+   await p.route('**/api/company', route => route.fulfill({json:{company:{
+     cin:'L17110MH1973PLC019786', name:'Example Company', roc:'RoC Test', status:'Active',
+   }}}))
+   await p.click('.company-dialog .primary')
+   await p.waitForSelector('.company-dialog h3')
+   await scan(width+' company details')
+   await p.keyboard.press('Escape')
+   await p.unroute('**/api/company')
+   await p.route('**/api/company', route => route.fulfill({status:404, json:{error:'not_found'}}))
+   await p.click('.company-lookup')
+   await p.click('.company-dialog .primary')
+   await p.getByText(/No exact match/).waitFor()
+   await scan(width+' company not found')
+   await p.keyboard.press('Escape')
+   await p.unroute('**/api/company')
    if (width===360) {
      await p.click('.export-toggle')
      await scan('360 export')

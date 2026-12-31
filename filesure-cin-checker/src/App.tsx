@@ -25,7 +25,7 @@ const sample = [
 
 const benefits = [
   ['list', 'Check a whole column', 'Keep line numbers and spot duplicates.'],
-  ['shield', 'Keep your data private', 'Checks run entirely in your browser.'],
+  ['shield', 'Check formats privately', 'Only an optional lookup sends a CIN.'],
   ['download', 'Work in your spreadsheet', 'Copy the column or export filtered results.'],
 ] as const
 
@@ -69,20 +69,22 @@ export default function App() {
   const [error, setError] = useState('')
   const input = useRef<HTMLTextAreaElement>(null)
   const hasDraft = !!saved?.text
+  const hasResults = !!batch
 
   // Reveal each section once. Content stays readable without the observer.
   useEffect(() => {
     if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
-        if (!entry.isIntersecting) continue
+        if (!entry.isIntersecting || entry.intersectionRatio < 0.2) continue
         entry.target.classList.add('in-view')
         observer.unobserve(entry.target)
       }
-    }, { rootMargin: '0px 0px -5% 0px' })
-    document.querySelectorAll('.band h2, #field-guide li, .steps, .site-footer').forEach(el => observer.observe(el))
+    }, { rootMargin: '0px 0px -24px 0px', threshold: 0.2 })
+    document.querySelectorAll('.code-strip, .stats, .band h2, #field-guide li, .steps, .steps li, .site-footer')
+      .forEach(el => { if (!el.classList.contains('in-view')) observer.observe(el) })
     return () => observer.disconnect()
-  }, [])
+  }, [checkId, hasResults])
 
   function focusInput() {
     input.current?.focus({ preventScroll: true })
@@ -193,7 +195,7 @@ export default function App() {
               <IdentifierInput input={input} text={text} error={error} saved={hasDraft} edit={edit} clear={clear} />
               <button type="submit" className="primary">Check identifiers <Icon name="arrow" /></button>
               <p className="privacy">
-                <Icon name="shield" size={17} /> <span>Processed in your browser. <span>No MCA registry verification.</span></span>
+                <Icon name="shield" size={17} /> <span>Format checks run in your browser. <span>Company lookup is optional.</span></span>
               </p>
             </form>
             <PreviewCard key={checkId} onAdd={appendExample} />

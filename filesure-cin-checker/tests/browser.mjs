@@ -10,7 +10,7 @@ const sample = [
   'U60231TZ1978PTC000801',
   'U62011ZZ2020PTC123456', 'AAA-0000', 'AB-10000',
 ].join('\n')
-const trust = 'Format check only. No MCA registration or status check. Historical codes may be missing.'
+const trust = 'Format checks don’t confirm registration. Historical codes may be missing.'
 const server = await preview({ preview: { host: '127.0.0.1', port: 4173, open: false } })
 const url = server.resolvedUrls.local[0]
 let browser
@@ -42,6 +42,11 @@ try {
   const input = page.locator('#identifiers')
   const check = page.getByRole('button', { name: 'Check identifiers' })
   const clear = page.getByRole('button', { name: 'Clear' })
+  async function checkFormatNotice() {
+    assert.equal(await page.locator('.trust p').innerText(), trust)
+    assert.equal(await page.locator('.trust :is(button, a)').count(), 0)
+    await layout()
+  }
   const load = page.getByRole('button', { name: 'Try sample' })
   const entries = page.locator('tbody, .result-card')
   const expand = () => entries.locator('button.row-toggle[aria-expanded=false]').evaluateAll(buttons => buttons.forEach(button => button.click()))
@@ -193,6 +198,7 @@ try {
     assert.deepEqual(await llp.locator('dd').allInnerTexts(), ['Limited Liability Partnership','LLPIN','AAA','1234'])
     assert.doesNotMatch(await llp.innerText(), /Not encoded|Not applicable/)
     assert.match(await llp.locator('.llp-note').innerText(), /MCA.*state.*year.*Listing.*company type/s)
+    await checkFormatNotice()
     await llp.locator('.row-toggle').click()
     assert.equal(await llp.locator('.anatomy').count(), 1)
     await llp.locator('.row-toggle').click()
@@ -271,7 +277,7 @@ try {
     await page.evaluate(() => { document.activeElement.blur(); window.scrollTo(0, 0) })
     await layout()
     assert(await check.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight))
-    assert.match(await page.locator('.privacy').innerText(), /No MCA registry verification/)
+    assert.match(await page.locator('.privacy').innerText(), /Company lookup is optional/)
     assert(await page.locator('.privacy').isVisible())
     assert(await skyline.isVisible())
     assert.equal(await skyline.getAttribute('data'), '/skyline.svg')
@@ -388,6 +394,7 @@ try {
       const displayed = await page.locator('tbody th, .card-title h3').allInnerTexts()
       assert.deepEqual(displayed.map(v => Number(v.replace('Line ', ''))), lines)
     }
+    await checkFormatNotice()
     await input.fill('x'.repeat(100000) + '\n<script>window.testInjected=true</script>')
     assert.equal(await entries.count(), 0)
     await check.click()
@@ -753,6 +760,90 @@ try {
   assert.deepEqual(await storage(), [0,0,0,0,0,0])
   assert.deepEqual(errors, [])
   console.log('No action requests, console output, page errors, URL changes or browser storage. Reload empty.')
+
+  // On a short phone the example starts below the fold. Check the sequence
+  // on first scroll and again after opening the matching field list.
+  const phone = await browser.newPage({
+    isMobile: true, hasTouch: true, viewport: { width: 320, height: 568 }, reducedMotion: 'no-preference',
+  })
+  phone.setDefaultTimeout(5000)
+  await phone.goto(url, {waitUntil:'networkidle'})
+  const strip = phone.locator('.code-strip')
+  assert(await strip.evaluate(el => el.getBoundingClientRect().top > innerHeight))
+  assert.equal(await strip.evaluate(el => el.getAnimations({subtree: true}).length), 0)
+  assert.deepEqual(await phone.locator('.skyline object').evaluate(el =>
+    el.contentDocument.getAnimations().map(a => a.animationName).sort()),
+  ['arrive', 'arrive', 'arrive', 'drift', 'fly', 'light', 'sunrise', 'wave'])
+  await phone.locator('.skyline-toggle').tap()
+  await phone.getByRole('button', {name:'Resume skyline animation'}).tap()
+  await strip.scrollIntoViewIfNeeded()
+  await phone.waitForFunction(() => document.querySelector('.code-strip').getAnimations({subtree:true})
+    .filter(a => a.animationName === 'decode').length === 6)
+  await phone.locator('.preview-toggle').tap()
+  await phone.waitForFunction(() => document.querySelector('.preview').getAnimations({subtree:true})
+    .filter(a => ['pair', 'trace'].includes(a.animationName)).length === 12)
+  await strip.getByRole('button', {name:/^MH,/}).tap()
+  assert.equal(await phone.locator('.preview-fields [data-active=true] dd').innerText(), 'Maharashtra')
+  await phone.locator('.stats').scrollIntoViewIfNeeded()
+  await phone.locator('.stats.in-view').waitFor()
+  assert.equal(await phone.locator('.stats li:visible').count(), 3)
+  await phone.locator('.steps').scrollIntoViewIfNeeded()
+  await phone.locator('.steps li.in-view').first().waitFor()
+  assert.equal(await phone.locator('.steps li').first().evaluate(el =>
+    getComputedStyle(el, '::after').animationName), 'connect-down')
+  await phone.emulateMedia({ reducedMotion: 'reduce' })
+  await phone.waitForFunction(() => document.getAnimations().length === 0 &&
+    document.querySelector('.skyline object').contentDocument.getAnimations().length === 0)
+  await phone.close()
+  console.log('Phone touch, skyline, example timing, benefits, step connectors and reduced motion passed')
+
+  // Never use a real API credential or government quota in the regression suite.
+  const lookup = await browser.newPage({viewport:{width:320,height:568}, isMobile:true, hasTouch:true})
+  lookup.setDefaultTimeout(5000)
+  const cin = 'L17110MH1973PLC019786'
+  const sent = []
+  await lookup.route('**/api/company', async route => {
+    const request = route.request()
+    assert.equal(request.url(), url + 'api/company')
+    assert.equal(request.method(), 'POST')
+    sent.push(request.postDataJSON())
+    if (sent.length === 1) return route.fulfill({status:429,json:{error:'busy'}})
+    if (sent.length === 3) return route.fulfill({status:404,json:{error:'not_found'}})
+    return route.fulfill({json:{
+      company: { cin, name:'Example Company', roc:'RoC Test', registeredOn:'1973-01-02',
+        address:'Long address '.repeat(50), authorisedCapital:'500000.00' },
+      updated:'2026-10-13',
+    }})
+  })
+  await lookup.goto(url, {waitUntil:'networkidle'})
+  const originalList = '  ' + cin.toLowerCase() + '\nAAA-1234\ninvalid'
+  await lookup.fill('#identifiers',originalList)
+  await lookup.tap('.checker .primary')
+  const details = lookup.locator('.company-lookup')
+  assert.equal(await details.count(), 1)
+  await details.tap()
+  const popup = lookup.locator('.company-dialog')
+  assert.match(await popup.innerText(), /Only this CIN/)
+  assert.equal(await popup.getByRole('link').count(), 1)
+  assert.match(await popup.getByRole('link').innerText(), /MCA Company Master Data/)
+  assert.equal(sent.length, 0)
+  await popup.getByRole('button', {name:'Look up company'}).tap()
+  await popup.getByRole('button', {name:'Try again'}).tap()
+  await popup.locator('h3').waitFor()
+  assert.match(await popup.innerText(), /Example Company.*RoC Test.*₹5,00,000/s)
+  assert.equal(await popup.locator('.actions').count(), 0)
+  assert(await popup.evaluate(el=>el.scrollWidth <= el.clientWidth))
+  await lookup.keyboard.press('Escape')
+  await popup.waitFor({state:'detached'})
+  await lookup.setViewportSize({width:1366,height:800})
+  await details.click()
+  await popup.getByRole('button',{name:'Look up company'}).click()
+  await popup.getByText(/No exact match/).waitFor()
+  await popup.getByRole('button',{name:'Close company details'}).click()
+  assert.deepEqual(sent,[{cin},{cin},{cin}])
+  assert.equal(await lookup.inputValue('#identifiers'),originalList)
+  await lookup.close()
+  console.log('Company lookup consent, exact CIN, retry, detail layout and no match passed')
 } finally {
   await browser?.close()
   await server.close()

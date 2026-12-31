@@ -12,6 +12,19 @@
       .light { animation: light 7s 2.4s ease-in-out infinite both }
       .paused * { animation-play-state: paused }
     }
+    /* The SVG has its own viewport. Preserve the fine lines at phone sizes. */
+    @media (max-width: 250px) {
+      .birds { stroke: #82479b; stroke-width: 2.5 }
+      .clouds { stroke: #9d69b0; stroke-width: 2 }
+      .flag { fill: #9147ae; stroke-width: 2 }
+      .light { stroke: white; stroke-width: 2 }
+    }
+    @media (max-width: 250px) and (prefers-reduced-motion: no-preference) {
+      .clouds { animation-duration: 6s }
+      .birds { animation-duration: 8s }
+      .light { animation-duration: 5.5s }
+      .flag { --wave-angle: -21deg }
+    }
     @keyframes sunrise { from { transform: translateY(94px); opacity: .1 } }
     @keyframes fly {
       0% { transform: translate(-88px,24px); opacity: 0 }
@@ -23,7 +36,7 @@
     }
     @keyframes drift { from { transform: translateX(22px) } to { transform: translateX(-28px) } }
     @keyframes arrive { from { transform: translateY(116px); opacity: 0 } }
-    @keyframes wave { 50% { transform: skewY(-12deg) scaleX(.83) } }
+    @keyframes wave { 50% { transform: skewY(var(--wave-angle, -12deg)) scaleX(.83) } }
     @keyframes light {
       from { opacity: 0; transform: translateY(44px) }
       15% { opacity: 1 }

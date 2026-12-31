@@ -14,6 +14,12 @@ The static application uses React 19, strict TypeScript, Vite and plain CSS. The
 
 ## Operational limits
 
-The main thread processes the full batch in memory. Pagination bounds DOM work. Larger inputs still require more computation and memory. The app does not put identifiers in requests, URLs, analytics, logs or persistent storage. Vite builds static assets including self-hosted fonts. No server, API keys or registry access are needed.
+The main thread processes the full batch in memory. Pagination bounds DOM work. Larger inputs still require more computation and memory. Format checks keep input in the browser and require no API key. Vite builds static assets including self-hosted fonts.
+
+## Optional company lookup
+
+[CompanyLookup](../src/CompanyLookup.tsx) asks for confirmation before sending a single CIN in a JSON POST to `/api/company`. [The server handler](../api/company.ts) accepts one structurally valid CIN and queries a fixed data.gov.in resource over HTTPS. The upstream query contains the CIN filter and server-only key. The app avoids logging the query, disables caching and returns only selected company fields for an exact match. Hosting and government services may process requests. Closing the dialog cancels the browser request.
+
+The handler sets an eight-second upstream timeout and limits calls to 60 per minute per running instance. This limit does not enforce a shared quota across instances. Missing records, configuration errors and upstream failures leave local verdicts unchanged. Vite development and preview use the same handler as the Vercel function.
 
 See the [setup and commands](../README.md#test-and-build), [test plan](test-plan.md), [production browser measurements](frontend-qa.md) and [release checklist](release-checklist.md).

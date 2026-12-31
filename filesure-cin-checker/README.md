@@ -1,10 +1,10 @@
 # CIN & LLPIN Checker
 
-Paste one Indian Corporate Identity Number (CIN) or Limited Liability Partnership Identification Number (LLPIN) per line. The checker decodes reliable fields, splits each identifier into labelled segments, flags errors at their source positions and highlights entries that need review. It works entirely in the browser without an account.
+Paste one Indian Corporate Identity Number (CIN) or Limited Liability Partnership Identification Number (LLPIN) per line. The checker decodes reliable fields, splits each identifier into labelled segments, flags errors at their source positions and highlights entries that need review. Format checks run locally without an account. You can also request a published company record for an individual CIN.
 
 [Live checker](https://cinchecker-eight.vercel.app/) · [GitHub repository](https://github.com/alma-roxane-pereira/CIN-CHECKER) · [Design reference](docs/design-reference.md) · [QA evidence](docs/frontend-qa.md) · [Release checklist](docs/release-checklist.md)
 
-> **Format check only**
+> **What the results mean**
 >
 > This tool validates identifier formats and supported encoded values. It does not confirm issuance, registration or current status with the Ministry of Corporate Affairs (MCA). Historical reference coverage may be incomplete.
 
@@ -18,7 +18,7 @@ npm ci
 npm run dev
 ```
 
-Open the address printed by Vite, normally `http://localhost:5173`. On Windows, use `npm.cmd` if PowerShell blocks npm scripts. No environment variables or API keys are needed.
+Open the address printed by Vite, normally `http://localhost:5173`. On Windows, use `npm.cmd` if PowerShell blocks npm scripts. Local format checks need no API key.
 
 1. Enter one identifier or paste a column and select **Check identifiers**. **Try sample** runs immediately. If you already entered a list, **Back to my list** restores it in this tab. **Clear all** clears both lists. Editing sample lines keeps you in sample mode. **Back to input** returns to a personal list without erasing the results.
 2. The sample starts with the PRD mixed paste. Its 12 lines contain one blank and 11 identifiers. Eight pass, three fail, three need review and one repeats line 1.
@@ -26,6 +26,14 @@ Open the address printed by Vite, normally `http://localhost:5173`. On Windows, 
 4. For batches, use the **All results** selector on phones or the filter buttons on larger screens. Choose **All**, **Valid**, **Invalid**, **Needs review** or **Duplicates**. Each repeat shows the first matching source line. Changing filters returns to page one. Pagination stays above the list as you scroll.
 5. On phones, expand **Copy or export**. **Export CSV** downloads all pages of the active filter. Import registration numbers and serials as text to preserve leading zeros. **Copy cleaned column** copies the full normalized batch, including invalid entries, repeats and blank lines. A selectable field appears if clipboard access fails. Both outputs prefix potential formulas with an apostrophe.
 6. Edit to dismiss stale results or use **Clear** to reset the form and return focus to the input. A downloaded file or clipboard copy can remain on your device.
+
+## Optional company lookup
+
+Choose **Try sample**, open **Company details** on line 1 and select **Look up company**. Only the confirmed CIN goes to the server and data.gov.in. [See the phone result](docs/qa/checker-company.png). Company lookup is available for CINs only.
+
+The [MCA Company Master Data resource](https://data.gov.in/resource/registrars-companies-roc-wise-company-master-data) lists coverage through 3 November 2023. The displayed dataset update date can be newer. A missing record does not make a CIN invalid.
+
+For local lookups, set `DATA_GOV_IN_API_KEY` in the ignored `filesure-cin-checker/.env.local` file and restart Vite. Keep the key server-side and never add a `VITE_` prefix. On Vercel, set the project root to `filesure-cin-checker`, configure the same variable for the target environment and deploy again. A static copy of `dist/` alone cannot serve the API. Without a key, format checking still works.
 
 ## Screenshots
 
@@ -66,7 +74,7 @@ See the [validation specification](docs/validation-specification.md) and [source
 
 ## Architecture and technology
 
-React 19, strict TypeScript, Vite and plain CSS build a static page. The [architecture](docs/architecture.md) keeps validation independently testable. Domain code has no React, DOM, clock or network dependency, and the presentation layer adds no parsing rules of its own.
+React 19, strict TypeScript, Vite and plain CSS build the frontend. A server function handles optional lookups. The [architecture](docs/architecture.md) keeps validation independently testable. Domain code has no React, DOM, clock or network dependency, and the presentation layer adds no parsing rules of its own.
 
 | Location | Responsibility |
 | --- | --- |
@@ -76,11 +84,12 @@ React 19, strict TypeScript, Vite and plain CSS build a static page. The [archit
 | [spreadsheet.ts](src/domain/spreadsheet.ts) and [SpreadsheetActions.tsx](src/SpreadsheetActions.tsx) | Format filtered CSV and the aligned column in memory. Start a local download or copy on request. |
 | [classify.ts](src/domain/classify.ts) and [validateIdentifier.ts](src/domain/validateIdentifier.ts) | Recognize shapes, validate segments and return decoded fields and diagnostics. |
 | [Results.tsx](src/Results.tsx), [ResultsList.tsx](src/ResultsList.tsx) and [LineEditor.tsx](src/LineEditor.tsx) | Filter before pagination, manage keyboard focus, show issues and edit one source line at a time. |
+| [CompanyLookup.tsx](src/CompanyLookup.tsx) and [company.ts](api/company.ts) | Confirm one CIN, request its published company record and display only an exact match. |
 | [Anatomy.tsx](src/Anatomy.tsx) | Slice an identifier into labelled segments using the positions the domain already reports. Presentation only. |
 | [SiteHeader.tsx](src/SiteHeader.tsx) and [SiteFooter.tsx](src/SiteFooter.tsx) | Navigation, the Free Tools menu and the prototype disclaimer. |
 | [Content.tsx](src/Content.tsx) | Interactive examples, field guide, steps, questions and format reference. |
 
-The application renders user input as plain text. It has no backend, analytics, identifier uploads, persistent input history, external lookup or runtime AI. Fonts and icons ship with the app.
+The application renders user input as plain text. The batch stays in memory. The application keeps no persistent input history and uses no analytics or runtime AI. Fonts and icons ship with the app.
 
 ## Test and build
 
@@ -94,7 +103,7 @@ npm run test:browser
 npm run preview
 ```
 
-Vitest runs the domain suites. The build repeats strict checking and emits `dist/`. The [Playwright regression script](tests/browser.mjs) starts and stops its own production preview. It uses Playwright Chromium when available, otherwise installed Chrome. If neither is available, install the browser binary with `npx playwright install chromium`. Fresh captures go to ignored `test-results/`. The final preview command is optional for manual inspection.
+Vitest runs the domain and server tests with simulated government responses for lookups. The build repeats strict checking and emits `dist/`. The [Playwright regression script](tests/browser.mjs) starts and stops its own production preview. It uses Playwright Chromium when available, otherwise installed Chrome. If neither is available, install the browser binary with `npx playwright install chromium`. Fresh captures go to ignored `test-results/`. The final preview command is optional for manual inspection.
 
 ## Local QA results
 
@@ -102,27 +111,27 @@ Measured on the local build, 31 December 2026.
 
 | Check | Result |
 | --- | --- |
-| Domain and regression tests | 193 passed across three test files |
+| Domain, server and regression tests | 197 passed across four test files |
 | Browser regression script | Passed at 1440, 1024, 960, 768, 390, 360 and 320 CSS pixels |
 | Additional layout checks | No sampled overflow at 320, 360, 768, 960 or 1440 pixels |
 | Primary action | Visible without scrolling at ten widths from 320 to 1920 pixels. The open Free Tools menu stayed inside the viewport. |
 | Text contrast | Lowest sampled ratios were 4.755 to 1 for normal text and 3.797 to 1 for large text |
 | Keyboard and semantics | Verified keyboard navigation, focus return, edit cancellation, filter changes and page changes. Earlier zoom checks are documented separately. |
-| Action-triggered network requests | Zero in the tested production preview |
+| Action-triggered network requests | Zero for format checks. One POST to `/api/company` per confirmed lookup. |
 | Browser storage | None written; reload returns an empty form |
-| 10,000 valid CINs | 137.6 ms median |
-| 10,000 malformed CINs | 170.3 ms median |
-| Production bundle | 39.26 kB CSS (9.25 kB gzip), 276.34 kB JS (87.65 kB gzip) |
+| 10,000 valid CINs | 107.2 ms median |
+| 10,000 malformed CINs | 103.9 ms median |
+| Production bundle | 42.61 kB CSS (9.83 kB gzip), 280.72 kB JS (89.06 kB gzip) |
 
 Headless Chrome 159.0.8154.113 on Windows x64, Intel Core i7-12700H, 31.7 GiB RAM. Each median covers three timed runs after warm-up, from Check to the first 50 rows and totals after two animation frames. Paste time is excluded. All 200 pages were checked for each workload.
 
-Twenty-two axe-core scans on the local preview reported zero violations. Contrast was checked separately. The scan script is [tests/scan.mjs](tests/scan.mjs); it is not wired to an npm script and loads axe-core from the ignored `test-results/` directory, so reproducing it needs a local `axe-core` install first. The browser tests read temporary CSV downloads and simulated clipboard success and denial to leave the system clipboard unchanged.
+Twenty-eight axe-core scans on the local preview reported zero violations, including company details and a missing record. Contrast was checked separately. Run [tests/scan.mjs](tests/scan.mjs) with Node after installing axe-core locally in the ignored `test-results/` directory. The browser tests read temporary CSV downloads and simulated clipboard success and denial to leave the system clipboard unchanged.
 
 The [QA report](docs/frontend-qa.md) includes fixtures, corrections, screenshots and supplemental accessibility and zoom checks. Those supplemental probes are separate from the browser regression script. See the [test plan](docs/test-plan.md) for domain-only benchmarks, the [design reference](docs/design-reference.md) for the redesign verification log and the [release checklist](docs/release-checklist.md) for the clean rerun.
 
 ## Limitations
 
-- A genuine historical code may be missing from local reference data. There is no registry check, industry-name lookup or proof of ownership. Severely damaged lines may have only a general diagnosis.
+- A genuine historical code may be missing from local reference data. Published company records may be outdated and cannot establish current status or ownership. Severely damaged lines may have only a general diagnosis.
 - Processing runs on the main thread and retains the batch in memory. Timing varies by hardware and input. Pagination limits rendered rows.
 - Full WCAG compliance, manual screen-reader announcements, physical mobile devices, Firefox and Safari remain unverified. The live site was checked before the line editor and layout update.
 - Live-site mobile screenshots of the design reference were not captured; the automated window would not resize below roughly 1674 pixels. Responsive intent was taken from the reference site's own media-query list, and this build's behaviour was measured directly from 320 to 1920.

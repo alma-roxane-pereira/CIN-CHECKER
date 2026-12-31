@@ -48,7 +48,7 @@ export function PreviewCard({ onAdd }: { onAdd: (value: string) => void }) {
           )}
         </div>
       </div>
-      <div className="example-content" key={kind}>
+      <div className="example-content">
         <p className="preview-caption" aria-live="polite">
           {active !== null && activePart
             ? <>{fields[active]![0]} · <span className="part-meaning">{fields[active]![1]}</span>
@@ -228,8 +228,9 @@ const faqs = [
   },
   {
     q: 'Are my identifiers uploaded anywhere?',
-    a: <p>No. Checks run in your browser. The checker keeps no history. If you choose to copy or
-      export, your clipboard or downloaded file can retain the data after you close the page.</p>,
+    a: <p>Format checks run in your browser. If you choose <strong>Company details</strong> and confirm
+      <strong> Look up company</strong>, our server sends that CIN to data.gov.in. We don’t save your list.
+      Your clipboard or downloaded files can retain copies.</p>,
   },
   {
     q: 'How many can I check at once?',

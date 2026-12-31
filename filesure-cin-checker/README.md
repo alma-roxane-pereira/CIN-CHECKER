@@ -113,7 +113,7 @@ Measured on the current build, 30 December 2026.
 
 | Check | Result |
 | --- | --- |
-| Domain and regression tests | 180 passed across three test files |
+| Domain and regression tests | 182 passed across three test files |
 | Browser regression script | Passed at 1440, 1024, 960, 768, 390 and 360 CSS pixels |
 | Additional layout checks | No sampled overflow at 320, 360, 768, 960 or 1440 pixels |
 | Primary action | Visible without scrolling at all six scripted viewports |
@@ -123,11 +123,11 @@ Measured on the current build, 30 December 2026.
 | Browser storage | None written; reload returns an empty form |
 | 10,000 valid CINs | 76.3 ms median |
 | 10,000 malformed CINs | 86.0 ms median |
-| Production bundle | 23.63 kB CSS (5.52 kB gzip), 269.41 kB JS (85.43 kB gzip) |
+| Production bundle | 23.63 kB CSS (5.52 kB gzip), 269.52 kB JS (85.46 kB gzip) |
 
 Headless Chrome 159.0.8154.113 on Windows x64, Intel Core i7-12700H, 31.7 GiB RAM. Each median covers three timed runs after warm-up, from Check to the first 50 rows and totals after two animation frames. Paste time is excluded. All 200 pages were checked for each workload.
 
-Fourteen axe-core scans on the local preview reported zero violations. Contrast was checked separately. The browser tests read temporary CSV downloads and simulated clipboard success and denial to leave the system clipboard unchanged.
+Fourteen axe-core scans on the local preview reported zero violations. Contrast was checked separately. The scan script is [tests/scan.mjs](tests/scan.mjs); it is not wired to an npm script and loads axe-core from the ignored `test-results/` directory, so reproducing it needs a local `axe-core` install first. The browser tests read temporary CSV downloads and simulated clipboard success and denial to leave the system clipboard unchanged.
 
 The [QA report](docs/frontend-qa.md) includes fixtures, corrections, screenshots and supplemental accessibility and zoom checks. Those supplemental probes are separate from the browser regression script. See the [test plan](docs/test-plan.md) for domain-only benchmarks, the [design reference](docs/design-reference.md) for the redesign verification log and the [release checklist](docs/release-checklist.md) for the clean rerun.
 
@@ -145,5 +145,7 @@ ChatGPT supported planning, research and review. Codex supported implementation,
 Review exposed a displaced LLPIN hyphen, missed concatenated identifiers and shifted CIN fields. Regression tests reproduced the failures before targeted fixes. Browser QA then caught a stale large paste, focus timing, low focus contrast and a nested landmark.
 
 The redesign repeated that pattern. Six regressions were found by running the build rather than reading it: header overflow at 390 pixels, a wrapping navigation label, overflow at 320–360 after that fix, segments mislabelled when a hyphen is displaced, a lookalike hyphen glyph shown in place of the real character, and seven contrast failures. Each was fixed and re-measured. One browser-test assertion was deliberately extended rather than relaxed, because adding navigation necessarily places header controls ahead of the form in the focus order; the [design reference](docs/design-reference.md) records that change and the reasoning.
+
+A final independent evaluation, run against the rendered application rather than the source, found two further defects that the suite could not have caught. A surplus LLPIN hyphen, as in `AAA--1234`, was reported as `Move the hyphen (-) to position 4` when position 4 already held one, so the instruction could not be acted on. That input was already covered by a test, but the test asserted only the issue code, never the message, so 180 tests stayed green over wrong wording; the fix is now pinned by an exact-string assertion. The caveat qualifying decoded fields on invalid rows also sat inside the collapsed details panel, while the decoded state, year and company type stayed visible above it, and has been moved into the always-visible part of the row.
 
 The [defect record](docs/frontend-qa.md#9-execution-record-and-defect-reporting) documents the earlier retests. Original conversations and applicable share links belong in [ai-chats](ai-chats/). Their submission status is tracked in the [release checklist](docs/release-checklist.md).

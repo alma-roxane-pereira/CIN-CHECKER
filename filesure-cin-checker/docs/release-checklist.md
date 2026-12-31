@@ -7,7 +7,7 @@
 ## Local usability update
 
 - [x] Verified sample recovery, single checks, one-line editing, recalculated duplicate references, filter changes and pagination on desktop and mobile.
-- [x] Passed 180 tests, strict TypeScript, production build and browser regression tests. Fourteen axe scans reported no violations. See [measurements and screenshots](../README.md#local-qa-results).
+- [x] Passed 182 tests, strict TypeScript, production build and browser regression tests. Fourteen axe scans reported no violations. See [measurements and screenshots](../README.md#local-qa-results).
 - [ ] After publishing, check the updated sample, line editing, keyboard focus, mobile error messages and spreadsheet controls on the public URL.
 
 ## Earlier spreadsheet and accessibility update

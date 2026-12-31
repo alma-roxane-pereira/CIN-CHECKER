@@ -33,6 +33,6 @@ npm run test:browser
 
 The [design reference](filesure-cin-checker/docs/design-reference.md) explains how the prototype uses FileSure’s typography, spacing and colour palette.
 
-The local build passed 180 unit tests and browser checks at 1440, 1024, 960, 768, 390 and 360 CSS pixels. The 10,000-row median was 76.3 ms for valid input and 86.0 ms for malformed input. The browser tests verified all 200 pages of each batch, line edits, local downloads, simulated clipboard access and zero action-triggered network requests.
+The local build passed 182 unit tests and browser checks at 1440, 1024, 960, 768, 390 and 360 CSS pixels. The 10,000-row median was 76.3 ms for valid input and 86.0 ms for malformed input. The browser tests verified all 200 pages of each batch, line edits, local downloads, simulated clipboard access and zero action-triggered network requests.
 
 Fourteen automated accessibility scans reported zero violations. Manual screen-reader speech, physical phones and other browser engines remain unverified.

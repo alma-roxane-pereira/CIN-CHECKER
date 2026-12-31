@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 460 158" fill="none">
+  <style>
+    /* The city rises once. Only the sky, flag and reflections loop. */
+    @media (prefers-reduced-motion: no-preference) {
+      .sun { animation: sunrise 2s .15s ease-out both }
+      .clouds { animation: drift 9s ease-in-out infinite alternate both }
+      .birds { animation: fly 11s 1.35s linear infinite both }
+      .towers, .hall, .trees { animation: arrive 1.3s .35s cubic-bezier(.2,.8,.35,1) both }
+      .hall { animation-delay: .8s }
+      .trees { animation-delay: 1.12s }
+      .flag { transform-origin: 226px 14px; animation: wave 1.9s 1.7s ease-in-out infinite both }
+      .light { animation: light 7s 2.4s ease-in-out infinite both }
+      .paused * { animation-play-state: paused }
+    }
+    @keyframes sunrise { from { transform: translateY(94px); opacity: .1 } }
+    @keyframes fly {
+      0% { transform: translate(-88px,24px); opacity: 0 }
+      14% { opacity: 1 }
+      36% { transform: translate(-8px,-3px) }
+      66% { transform: translate(58px,6px) }
+      86% { opacity: 1 }
+      100% { transform: translate(132px,-9px); opacity: 0 }
+    }
+    @keyframes drift { from { transform: translateX(22px) } to { transform: translateX(-28px) } }
+    @keyframes arrive { from { transform: translateY(116px); opacity: 0 } }
+    @keyframes wave { 50% { transform: skewY(-12deg) scaleX(.83) } }
+    @keyframes light {
+      from { opacity: 0; transform: translateY(44px) }
+      15% { opacity: 1 }
+      30%, 100% { opacity: 0; transform: translateY(-8px) }
+    }
+  </style>
+  <defs>
+    <linearGradient id="sunlight" x2="0" y2="1">
+      <stop stop-color="#ffdab1"/><stop offset=".85" stop-color="#f8e8ef"/>
+    </linearGradient>
+    <pattern id="windows" width="9" height="10" patternUnits="userSpaceOnUse">
+      <path d="M3 2v5" stroke="#b798c8" stroke-width="3"/>
+    </pattern>
+    <pattern id="glass" width="10" height="8" patternUnits="userSpaceOnUse">
+      <path d="M0 0v8h10" stroke="#bd9ece"/>
+    </pattern>
+    <g id="tree" stroke="#a77fbd" stroke-linejoin="round">
+      <path d="M0 0c-11 0-15-9-10-16-1-6 4-14 10-14s11 8 10 14C15-9 11 0 0 0" fill="#eadbf2"/>
+      <path d="M0 10v-27m0 13 5-6m-5 2-5-6"/>
+    </g>
+    <g id="column" stroke="#9465ac" fill="#fbf7fe">
+      <path d="M0 0h12v4H0zm2 4h8l1 40H1zm-2 40h12v4H0z"/>
+      <path d="M5 6v36m2-36v36" stroke="#d6bddf"/>
+    </g>
+  </defs>
+  <g class="sun">
+    <circle cx="236" cy="115" r="96" fill="url(#sunlight)"/>
+    <circle cx="236" cy="115" r="106" stroke="#eda869" stroke-opacity=".42" stroke-dasharray="2 4"/>
+  </g>
+  <g stroke="#c1a4d2" stroke-linecap="round" stroke-linejoin="round">
+    <path class="clouds" d="M51 77h68m-57 0a8 8 0 0 1 9-7c1-10 17-11 20-2 5-2 11 3 11 9m263-23h66m-58 0a9 9 0 0 1 10-8c2-12 18-12 21-2 7-3 13 4 13 10"/>
+    <path fill="#e6d7ef" d="M35 158v-28h16v-21h22v17h14V88h24v70m29 0V71h17V52h19V41h16v117m88 0V71h29v87m36 0v-51h28V82h24v44h22v32"/>
+    <path fill="url(#windows)" d="M88 91h22v57H88zm71-35h17v88h-17zm214 32h23v51h-23z"/>
+  </g>
+  <g stroke="#a279bb" stroke-linejoin="round" stroke-linecap="round">
+    <path class="birds" d="M125 46q5-1 8 4 2-5 7-6m-34-7q4-1 7 3 2-5 6-6m158-6q5-1 8 4 2-5 7-6"/>
+    <g class="towers">
+    <path d="M104 158V73l31-12 15 9v88" fill="#f4ebfa"/>
+    <path d="M135 61v97h15V70Z" fill="#ceafd9"/>
+    <path d="M109 77v69m6-71v71m6-73v73m6-75v75"/>
+    <path d="M301 158V44h6v-9h8V24h18v11h10v9h5v114" fill="#efe4f7"/>
+    <path d="M324 24V9m-17 35h36m-28-9h18"/>
+    <path d="M306 49h37v106h-37z" fill="url(#glass)"/>
+    <path class="light" opacity="0" stroke="none" fill="#fff" d="M306 58l37 25v11l-37-25zm0 17 37 25v4l-37-25z"/>
+    <path d="M335 158V81l18-10 27 12v75" fill="#f7effc"/>
+    <path d="M335 81l18-10v87h-18z" fill="#d9c1e4"/>
+    <path d="M358 83v63m7-60v60m7-56v56"/>
+    <path d="M142 158v-49h171v49" fill="#e8d8f2"/>
+    <path d="M137 109h180v5H137z" fill="#faf7ff"/>
+    <path fill="url(#windows)" d="M142 116h169v42H142z" stroke="none"/>
+    </g>
+  </g>
+  <g class="hall" stroke="#9465ac" stroke-linejoin="round" fill="#faf6ff">
+    <path d="M226 53V14"/>
+    <path class="flag" d="M226 14l19 5-19 6Z" fill="#b575c9"/>
+    <path d="M171 85h110v66H171z" fill="#d6bcdf"/>
+    <path d="M168 88h116v7H168zM161 83l65-33 65 33v5H161z"/>
+    <path d="M173 82l53-26 53 26z" fill="#ebdef6"/>
+    <circle cx="226" cy="71" r="6"/>
+    <path d="M226 67v4l3 1" fill="none"/>
+    <use xlink:href="#column" x="172" y="95"/><use xlink:href="#column" x="191" y="95"/>
+    <use xlink:href="#column" x="210" y="95"/><use xlink:href="#column" x="230" y="95"/>
+    <use xlink:href="#column" x="249" y="95"/><use xlink:href="#column" x="268" y="95"/>
+    <path d="M168 143h116v5H168zm-5 5h126v5H163zm-5 5h136v5H158z"/>
+  </g>
+  <g class="trees">
+  <use xlink:href="#tree" x="61" y="151"/><use xlink:href="#tree" x="88" y="151"/>
+  <use xlink:href="#tree" x="127" y="148"/><use xlink:href="#tree" x="143" y="155"/>
+  <use xlink:href="#tree" x="307" y="151"/><use xlink:href="#tree" x="324" y="143"/>
+  <use xlink:href="#tree" x="386" y="143"/><use xlink:href="#tree" x="402" y="154"/>
+  </g>
+  <path d="M7 157.5h441" stroke="#c1a4d2" stroke-linecap="round"/>
+</svg>

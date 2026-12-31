@@ -1,3 +1,4 @@
+import { Wordmark } from './SiteHeader'
 import { Icon } from './Icon'
 
 const SITE = 'https://www.filesure.in'
@@ -32,16 +33,8 @@ export function SiteFooter() {
     <div className="footer-inner">
       <div className="footer-top">
         <div className="footer-brand">
-          <span className="wordmark">
-            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-              <rect x="2" y="3" width="4" height="8" rx="1" />
-              <rect x="2" y="13" width="4" height="8" rx="1" />
-              <rect x="8" y="3" width="4" height="4" rx="1" />
-              <rect x="8" y="9" width="4" height="12" rx="1" />
-            </svg>
-            FILESURE
-          </span>
-          <p>CIN &amp; LLPIN Checker — an unaffiliated take-home prototype built to FileSure&rsquo;s published design.</p>
+          <Wordmark />
+          <p>CIN &amp; LLPIN Checker</p>
         </div>
 
         <div className="footer-columns">
@@ -65,15 +58,13 @@ export function SiteFooter() {
       <div className="footer-note">
         <Icon name="info" />
         <p>
-          <strong>Prototype notice.</strong> This page is a candidate take-home exercise and is not operated
-          by or affiliated with FileSure India Private Limited. It checks the structure of identifiers you
-          type. It performs no lookup against the Ministry of Corporate Affairs and makes no statement about
-          whether any company or LLP exists, is registered or is active. No identifier leaves your browser.
+          <strong>Independent prototype.</strong> This tool is unaffiliated with FileSure India Private Limited.
+          It checks formats in your browser. Use MCA records to confirm registration and current status.
         </p>
       </div>
 
       <div className="footer-base">
-        <p>Built as a take-home project. Reference design observed on filesure.in.</p>
+        <p>Free to use · No account required</p>
         <p className="footer-privacy"><Icon name="lock" size={14} /> Processed locally · nothing uploaded</p>
       </div>
     </div>

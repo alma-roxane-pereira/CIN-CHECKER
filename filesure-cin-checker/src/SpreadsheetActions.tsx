@@ -6,6 +6,7 @@ import { Icon } from './Icon'
 type Props = { batch: Batch, matches: Batch['rows'], filterLabel: string }
 
 export function SpreadsheetActions({ batch, matches, filterLabel }: Props) {
+  const [expanded, setExpanded] = useState(false)
   const [notice, setNotice] = useState('')
   const [manualCopy, setManualCopy] = useState('')
   const count = matches.length.toLocaleString('en-IN')
@@ -38,19 +39,25 @@ export function SpreadsheetActions({ batch, matches, filterLabel }: Props) {
     }
   }
 
-  return <div className="spreadsheet">
-    <div className="spreadsheet-actions">
-      <button type="button" onClick={copy} aria-describedby="copy-scope">
-        <Icon name="copy" size={16} /> Copy cleaned column
-      </button>
-      <button type="button" onClick={download} disabled={!matches.length} aria-describedby="csv-scope">
-        <Icon name="download" size={16} /> Export CSV ({count})
-      </button>
+  return <>
+    <button className="export-toggle" type="button" aria-controls="export-panel"
+      aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+      <Icon name="download" size={16} /> Copy or export <Icon name="chevron" size={15} />
+    </button>
+    <div id="export-panel" className="spreadsheet">
+      <div className="spreadsheet-actions">
+        <button type="button" onClick={copy} aria-describedby="copy-scope">
+          <Icon name="copy" size={16} /> Copy cleaned column
+        </button>
+        <button type="button" onClick={download} disabled={!matches.length} aria-describedby="csv-scope">
+          <Icon name="download" size={16} /> Export CSV ({count})
+        </button>
+      </div>
+      <p><span id="copy-scope">Copy keeps all lines, including blanks.</span>{' '}
+        <span id="csv-scope">CSV includes all pages of the selected filter.</span></p>
+      <p role="status">{notice}</p>
+      {manualCopy && <textarea readOnly aria-label="Cleaned column" spellCheck={false}
+        value={manualCopy} onFocus={event => event.currentTarget.select()} />}
     </div>
-    <p><span id="copy-scope">Copy keeps all lines, including blanks.</span>{' '}
-      <span id="csv-scope">CSV includes all pages of the selected filter.</span></p>
-    <p role="status">{notice}</p>
-    {manualCopy && <textarea readOnly aria-label="Cleaned column" spellCheck={false}
-      value={manualCopy} onFocus={event => event.currentTarget.select()} />}
-  </div>
+  </>
 }

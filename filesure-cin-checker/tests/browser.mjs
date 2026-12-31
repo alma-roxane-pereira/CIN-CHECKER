@@ -10,7 +10,7 @@ const sample = [
   'U60231TZ1978PTC000801',
   'U62011ZZ2020PTC123456', 'AAA-0000', 'AB-10000',
 ].join('\n')
-const trust = 'Format check only. This does not confirm registration or current status with the Ministry of Corporate Affairs (MCA). Historical codes may be missing.'
+const trust = 'Format check only. No MCA registration or status check. Historical codes may be missing.'
 const server = await preview({ preview: { host: '127.0.0.1', port: 4173, open: false } })
 const url = server.resolvedUrls.local[0]
 let browser
@@ -39,19 +39,30 @@ try {
   await page.evaluate(() => document.fonts.ready)
   console.log('Initial local requests', staticFiles.join(', '))
   watching = true
-  const input = page.getByLabel('Enter identifiers')
+  const input = page.locator('#identifiers')
   const check = page.getByRole('button', { name: 'Check identifiers' })
   const clear = page.getByRole('button', { name: 'Clear' })
   const load = page.getByRole('button', { name: 'Try sample' })
   const entries = page.locator('tbody, .result-card')
   const expand = () => entries.locator('button.row-toggle[aria-expanded=false]').evaluateAll(buttons => buttons.forEach(button => button.click()))
   const filters = page.locator('.filters button')
+  const select = page.getByRole('combobox', { name: 'Filter results' })
+  const chooseFilter = async index => {
+    if (await select.isVisible()) await select.selectOption({index})
+    else await filters.nth(index).click()
+  }
+  const revealExport = async () => {
+    const toggle = page.locator('.export-toggle[aria-expanded=false]')
+    if (await toggle.isVisible()) await toggle.click()
+  }
   const counts = () => page.locator('.filters strong').allTextContents()
   const countText = () => page.locator('output').innerText()
   const shot = name => page.screenshot({ path: 'test-results/' + name + '.png', fullPage: true })
   const focused = locator => locator.evaluate(el => el === document.activeElement)
   const visibleFocus = locator => locator.evaluate(el =>
-    el === document.activeElement && el.matches(':focus-visible') && parseFloat(getComputedStyle(el).outlineWidth) >= 2)
+    el === document.activeElement && el.matches(':focus-visible') &&
+    (parseFloat(getComputedStyle(el.closest('.filter-select') ?? el).outlineWidth) >= 2 ||
+      (el.id === 'identifiers' && getComputedStyle(el.closest('.editor')).boxShadow.includes('3px'))))
   const layout = async () => {
     const overflow = await page.evaluate(() => {
       const nodes = document.querySelectorAll('html, form, button, .table-wrapper, td, th, .result-card, .identifier, .trust')
@@ -68,18 +79,47 @@ try {
   }
 
   await empty()
-  // Site navigation precedes the form, so the header controls come first in the
-  // focus order, then the form controls. Every one must show a visible ring.
+  assert.equal(await page.getByLabel('Enter identifiers').count(), 1)
+  // Verify keyboard order, visible focus and replay without another request.
+  const pause = page.getByRole('button', {name: 'Pause skyline animation'})
+  const resume = page.getByRole('button', {name: 'Resume skyline animation'})
+  const replay = page.getByRole('button', {name: 'Replay skyline animation'})
+  const skyline = page.locator('.skyline object')
+  const skylineAnimations = () => skyline.evaluate(el => el.contentDocument.getAnimations().length)
+  assert(await skylineAnimations() > 0)
   const banner = page.getByRole('banner')
   const header = [
     banner.getByRole('link', { name: 'FILESURE', exact: true }),
     banner.getByRole('button', { name: 'Free Tools' }),
+    banner.getByRole('link', { name: 'What you get' }),
+    banner.getByRole('link', { name: 'How it works' }),
+    banner.getByRole('link', { name: 'FAQs' }),
     banner.getByRole('link', { name: 'Pricing' }),
     banner.getByRole('link', { name: 'Open FileSure' }),
   ]
-  for (const control of [...header, load, input, clear, check]) {
+  for (const control of [...header, pause, replay, load, input, clear, check]) {
     await page.keyboard.press('Tab')
     assert(await visibleFocus(control))
+    if (control === pause) {
+      // Seek past the entrance and verify that only the ambient details loop.
+      const running = await skyline.evaluate(el => {
+        const animations = el.contentDocument.getAnimations()
+        for (const animation of animations) animation.currentTime = 20000
+        return animations.filter(a => a.playState === 'running').map(a => a.animationName).sort()
+      })
+      assert.deepEqual(running, ['drift', 'fly', 'light', 'wave'])
+      await page.keyboard.press('Enter')
+      await resume.waitFor()
+      await page.waitForFunction(() => document.querySelector('.skyline object').contentDocument
+        .getAnimations().every(a => a.playState === 'paused'))
+      await resume.press('Enter')
+      await pause.waitFor()
+    }
+    if (control === replay) {
+      await page.keyboard.press('Enter')
+      assert(await skyline.evaluate(el => el.contentDocument.getAnimations().some(animation =>
+        animation.animationName === 'sunrise' && animation.playState === 'running')))
+    }
   }
   await page.keyboard.press('Enter')
   assert(await focused(input))
@@ -110,7 +150,13 @@ try {
     await page.setViewportSize({width, height:800})
     const draft = '  aaa-1234  \n\nAAA1234\n'
     await input.fill(draft)
+    assert.equal(await page.locator('.gutter').textContent(), '1\n2\n3\n4')
+    assert.equal(await countText(), '2 identifiers')
     await load.click()
+    await editLine(6).click()
+    await lineInput.fill('AAA-9876')
+    await save.click()
+    assert.equal(await page.locator('#results-heading').innerText(), 'Sample results')
     assert.equal(await entries.count(), 11)
     await page.getByRole('button', {name:'Back to my list'}).click()
     assert.equal(await input.inputValue(), draft)
@@ -142,14 +188,30 @@ try {
     assert.equal(await input.inputValue(), 'AAA-1234')
     assert.equal(await dialog.count(), 0)
     assert.match(await entries.first().innerText(), /Valid format/)
-    assert.equal(await entries.locator('.anatomy').count(), 1)
-    await entries.locator('.row-toggle').click()
-    assert.equal(await entries.locator('.anatomy').count(), 0)
+    const llp = entries.first()
+    assert.deepEqual(await llp.locator('dt').allInnerTexts(), ['Entity','Identifier type','Prefix','Serial number'])
+    assert.deepEqual(await llp.locator('dd').allInnerTexts(), ['Limited Liability Partnership','LLPIN','AAA','1234'])
+    assert.doesNotMatch(await llp.innerText(), /Not encoded|Not applicable/)
+    assert.match(await llp.locator('.llp-note').innerText(), /MCA.*state.*year.*Listing.*company type/s)
+    await llp.locator('.row-toggle').click()
+    assert.equal(await llp.locator('.anatomy').count(), 1)
+    await llp.locator('.row-toggle').click()
+    assert.equal(await llp.locator('.anatomy').count(), 0)
+    assert.equal(await llp.locator('dd').last().innerText(), '1234')
     await input.fill('AAA-0000')
     await check.click()
     assert.match(await entries.first().innerText(), /format is correct.*confirmation/)
+    await page.getByRole('button', {name:'Back to input'}).click()
+    assert(await focused(input))
+    assert.equal(await input.inputValue(), 'AAA-0000')
+    assert.equal(await entries.count(), 1)
     await clear.click()
     await load.click()
+    await editLine(6).click()
+    await lineInput.fill('AAA-1234')
+    await save.click()
+    assert.equal(await page.locator('#results-heading').innerText(), 'Sample results')
+    assert.deepEqual(await counts(), ['11','9','2','3','1'])
     await page.getByRole('button', {name:'Check my own list'}).click()
     await empty()
     assert(await focused(input))
@@ -166,7 +228,7 @@ try {
     assert(await focused(editLine(53)))
     assert.deepEqual(await counts(), ['52','52','0','0','51'])
     assert.match(await entries.last().innerText(), /Duplicate of line 2/)
-    await filters.last().click()
+    await chooseFilter(4)
     await page.getByRole('button', {name:'Next'}).click()
     await editLine(53).click()
     await lineInput.fill('AAA-1112')
@@ -175,7 +237,7 @@ try {
     assert.equal(await page.locator('.range').innerText(), 'Duplicates · Showing 1–50 of 50')
     await input.fill(draft)
     await check.click()
-    await filters.nth(2).click()
+    await chooseFilter(2)
     await editLine(3).click()
     await lineInput.fill('AAA-1234')
     await save.click()
@@ -187,14 +249,71 @@ try {
     console.log(width + 'px: protected input, single results, dialog edits, filters and duplicate recount passed')
   }
 
-  for (const [width, height] of [[1440,900], [1024,768], [960,900], [768,1024], [390,844], [360,800]]) {
+  for (const [width, height] of [[320,568],[360,800],[375,812],[390,844],[430,932],
+    [768,1024],[1024,768],[1366,768],[1440,900],[1920,1080]]) {
+    await page.setViewportSize({width, height})
+    await page.evaluate(() => window.scrollTo(0,0))
+    assert(await check.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight))
+    await header[1].click()
+    assert(await page.locator('.menu').evaluate(el => {
+      const rect = el.getBoundingClientRect()
+      return rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight
+    }))
+    await layout()
+    await page.keyboard.press('Escape')
+    assert(await focused(header[1]))
+    assert.equal(await page.locator('.menu').count(), 0)
+  }
+  console.log('Menu bounds and first-screen action passed at 10 widths')
+
+  for (const [width, height] of [[320,568], [1440,900], [1024,768], [960,900], [768,1024], [390,844], [360,800]]) {
     await page.setViewportSize({ width, height })
     await page.evaluate(() => { document.activeElement.blur(); window.scrollTo(0, 0) })
     await layout()
     assert(await check.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight))
     assert.match(await page.locator('.privacy').innerText(), /No MCA registry verification/)
     assert(await page.locator('.privacy').isVisible())
-    assert.deepEqual(await page.locator('.example').allTextContents(), ['CIN L17110MH1973PLC019786', 'LLPIN AAA-1234'])
+    assert(await skyline.isVisible())
+    assert.equal(await skyline.getAttribute('data'), '/skyline.svg')
+    const toggle = page.locator('.preview-toggle')
+    const strip = page.locator('.code-strip')
+    assert(await strip.isVisible())
+    if (width <= 920) {
+      await strip.getByRole('button', { name: /^MH,/ }).click()
+      assert.match(await page.locator('.preview-caption').innerText(), /State.*Maharashtra/)
+      await strip.getByRole('button', { name: /^MH,/ }).press('Escape')
+      assert.equal(await page.locator('#example-panel').isVisible(), false)
+      await toggle.click()
+    }
+    assert.equal(await strip.textContent(), 'L17110MH1973PLC019786')
+    assert.equal(await strip.locator('button').evaluateAll(parts =>
+      new Set(parts.map(part => part.offsetTop)).size), 1)
+    const statePart = strip.getByRole('button', { name: /^MH,/ })
+    await statePart.hover()
+    assert.match(await page.locator('.preview-caption').innerText(), /State.*7–8/)
+    assert.equal(await page.locator('.preview-fields [data-active=true] dd').innerText(), 'Maharashtra')
+    await statePart.click()
+    await page.mouse.move(0, 0)
+    assert.equal(await statePart.getAttribute('aria-pressed'), 'true')
+    await statePart.press('Escape')
+    assert.equal(await statePart.getAttribute('aria-pressed'), 'false')
+    await page.getByRole('button', {name:'LLPIN', exact:true}).click()
+    assert.equal(await strip.textContent(), 'AAA-1234')
+    await layout()
+    await page.getByRole('button', {name:'CIN', exact:true}).click()
+    if (width <= 920) await toggle.click()
+    await page.evaluate(() => window.scrollTo(0, 0))
+    const guide = page.locator('#what-you-get')
+    assert.equal(await guide.locator('h2').innerText(), 'Every identifier, read field by field')
+    const guideToggle = guide.getByRole('button')
+    if (width <= 640) {
+      assert.equal(await guideToggle.getAttribute('aria-expanded'), 'false')
+      await guideToggle.click()
+    }
+    assert.equal(await guide.locator('li:visible').count(), 6)
+    await layout()
+    if (width <= 640) await guideToggle.click()
+    await page.evaluate(() => window.scrollTo(0, 0))
     await shot('empty-' + width)
     await load.click()
     assert.equal(await input.inputValue(), sample)
@@ -211,16 +330,28 @@ try {
     assert.equal(await entries.locator('.anatomy').count(), 0)
     assert.match(await entries.nth(4).innerText(), /Add a hyphen/)
     await layout()
+    // Core company fields must be visible without expanding the segment strip.
+    if (width < 960) {
+      assert.deepEqual(await entries.first().locator('dt:visible').allInnerTexts(),
+        ['Entity','Listing','State / Territory','Year','Company type'])
+      assert.deepEqual(await entries.first().locator('dd:visible').allInnerTexts(),
+        ['Company','Listed','Maharashtra','1973','Public limited company'])
+      assert(await entries.nth(8).locator('.field-source').isVisible())
+    }
+    assert.match(await entries.nth(1).innerText(), /Prefix\s+AAA/)
+    assert.match(await entries.nth(1).innerText(), /Serial number\s+2020/)
+    assert.doesNotMatch(await entries.nth(1).innerText(), /Not encoded|Not applicable/)
+    assert.equal(await entries.last().locator('dd code, .llp-values code').count(), 0)
     await shot('results-' + width)
     await expand()
-    assert.equal(await page.locator('article dt').count(), width >= 960 ? 0 : 55)
+    assert.equal(await entries.first().locator('dt').count(), width >= 960 ? 0 : 5)
     assert.deepEqual(await counts(), ['11','8','3','3','1'])
     assert.match(await entries.nth(8).locator('.field-source').innerText(), /Decoded from the input only/)
     assert.equal(await page.locator('#totals').textContent(), '11 checked, 8 valid, 3 invalid, 3 need review, 1 duplicate.')
     assert.match(await entries.first().innerText(), /019786/)
     assert.match(await entries.nth(3).innerText(), /Ladakh/)
-    assert.equal((await entries.nth(1).innerText()).match(/Not applicable/g)?.length, 2)
-    assert.equal((await entries.nth(1).innerText()).match(/Not encoded/g)?.length, 2)
+    assert.match(await entries.nth(1).locator('.llp-note').innerText(), /MCA.*state.*year/s)
+    assert.doesNotMatch(await entries.nth(1).innerText(), /Not encoded|Not applicable/)
     assert.match(await entries.nth(1).innerText(), /Valid format/)
     assert.match(await entries.nth(2).innerText(), /Duplicate of line 1/)
     assert.match(await entries.nth(4).innerText(), /Add a hyphen.*position 4/)
@@ -232,19 +363,26 @@ try {
     assert.doesNotMatch(await entries.nth(1).locator('.anatomy').ariaSnapshot(), /needs review|error/i)
     assert.match(await entries.last().innerText(), /Invalid format/)
     assert.equal(await entries.last().locator('.warning').count(), 0)
-    assert.match(await entries.last().innerText(), /position 4.*position 3/)
-    assert.doesNotMatch(await entries.last().innerText(), /Serial/)
+    assert.match(await entries.last().innerText(), /Prefix needs 3 letters, found 2.*Serial needs 4 digits, found 5.*position 4.*position 3/)
+    assert.equal(await entries.last().locator('.extra-fields span, .anatomy').count(), 0)
+    assert.doesNotMatch(await entries.last().innerText(), /Serial 0000/)
     await layout()
     await shot('expanded-' + width)
     await page.keyboard.press('Tab')
     assert(await visibleFocus(page.getByRole('button', {name:'Check my own list'})))
     await page.keyboard.press('Tab')
-    assert(await visibleFocus(filters.first()))
-    await page.keyboard.press('Tab')
-    await page.keyboard.press('Space')
+    if (width <= 640) {
+      assert(await visibleFocus(select))
+      assert.equal(await page.locator('.spreadsheet').isVisible(), false)
+      await select.press('ArrowDown')
+    } else {
+      assert(await visibleFocus(filters.first()))
+      await page.keyboard.press('Tab')
+      await page.keyboard.press('Space')
+    }
     assert.equal(await entries.count(), 8)
     for (const [i, lines] of [[1, [1,3,4,5,7,8,9,11]], [2, [6,10,12]], [3, [7,8,11]], [4, [4]], [0, [1,3,4,5,6,7,8,9,10,11,12]]]) {
-      await filters.nth(i).click()
+      await chooseFilter(i)
       assert.equal(await filters.nth(i).getAttribute('aria-pressed'), 'true')
       assert.deepEqual(await counts(), ['11','8','3','3','1'])
       const displayed = await page.locator('tbody th, .card-title h3').allInnerTexts()
@@ -274,12 +412,12 @@ try {
   assert.equal(await entries.nth(1).locator('.issues li').count(), 3)
   assert.equal(await entries.nth(2).locator('.identifier').textContent(), '  abc-12o4\t')
   assert.match(await entries.last().innerText(), /Pune jurisdiction/)
-  await filters.nth(3).click()
+  await chooseFilter(3)
   assert.equal(await entries.count(), 1)
   assert.match(await entries.first().innerText(), /Invalid year and code/)
   await input.fill('AAA-1234\nAAA-2020')
   await check.click()
-  await filters.nth(2).click()
+  await chooseFilter(2)
   assert.equal(await entries.count(), 0)
   await page.getByRole('button', { name: 'Show all results' }).click()
   assert.equal(await entries.count(), 2)
@@ -300,7 +438,9 @@ try {
   for (const width of [360, 1440]) {
     await page.setViewportSize({width, height: 900})
     await input.fill('AAA-1234\u00a0')
-    await page.getByRole('button', { name: 'LLPIN AAA-1234' }).click()
+    if (width <= 920) await page.locator('.preview-toggle').click()
+    await page.getByRole('button', {name:'LLPIN', exact:true}).click()
+    await page.getByRole('button', { name: 'Add this LLPIN to my list' }).click()
     assert.equal(await input.inputValue(), 'AAA-1234\u00a0\nAAA-1234')
     await check.click()
     assert.deepEqual(await counts(), ['2','1','1','0','0'])
@@ -323,8 +463,8 @@ try {
       ['L17110MH1973PLC019786', 'AAA-2020', 'L17110MH1973PLC019786'])
     assert.deepEqual(await page.locator('tbody th, .card-title h3').evaluateAll(
       nodes => nodes.map(el => Number(el.textContent.replace('Line ', '')))), [1,3,4])
-    assert.match(await entries.nth(1).innerText(), /Serial 2020/)
-    assert.equal((await entries.nth(1).innerText()).match(/Not encoded/g)?.length, 2)
+    assert.match(await entries.nth(1).innerText(), /Serial number\s+2020/)
+    assert.doesNotMatch(await entries.nth(1).innerText(), /Not encoded|Not applicable/)
     const original = await input.inputValue()
     await load.click()
     assert.equal(await entries.count(), 11)
@@ -358,7 +498,7 @@ try {
     assert.match((await messages(4))[0], /whitespace U\+0020 at position 12.*alignment/)
     assert.equal((await entries.nth(4).innerText()).match(/Unavailable/g)?.length, 4)
     await shot('diagnostics-' + width)
-    await filters.nth(1).click()
+    await chooseFilter(1)
     assert.equal(await entries.count(), 0)
     assert.match(await page.locator('.no-matches').innerText(), /No identifiers match/)
     assert.deepEqual(await counts(), ['5','0','5','1','0'])
@@ -393,6 +533,7 @@ try {
   const csv = page.getByRole('button', {name: /Export CSV/})
   const copy = page.getByRole('button', {name: 'Copy cleaned column'})
   const downloadCsv = async () => {
+    await revealExport()
     const [file] = await Promise.all([page.waitForEvent('download'), csv.click()])
     const data = readFileSync(await file.path(), 'utf8')
     assert(data.startsWith('\uFEFF"Line"'))
@@ -411,7 +552,7 @@ try {
     await check.click()
     assert.deepEqual(await counts(), ['53','52','1','0','51'])
     await page.getByRole('button', {name: 'Next'}).click()
-    await filters.last().click()
+    await chooseFilter(4)
     assert.equal(await page.locator('.range').innerText(), 'Duplicates · Showing 1–50 of 51')
     await page.getByRole('button', {name: 'Next'}).click()
     assert.match(await entries.first().innerText(), /Duplicate of line 2/)
@@ -422,11 +563,12 @@ try {
     await copy.click()
     assert.equal(await page.evaluate(() => window.copiedColumn),
       ['', 'AAA-0001', '', ...Array(51).fill('AAA-0001'), "'=1+1", ''].join('\n'))
-    await filters.first().click()
+    await chooseFilter(0)
     const all = await downloadCsv()
     assert.equal(all.length, 53)
     assert.match(all.at(-1), /^"55","'=1\+1","'=1\+1"/)
-    await filters.nth(3).click()
+    await chooseFilter(3)
+    await revealExport()
     assert(await csv.isDisabled())
     await layout()
   }
@@ -445,6 +587,9 @@ try {
   await input.fill(Array(50).fill('AAA-1234').join('\n'))
   await check.click()
   assert.equal(await entries.count(), 50)
+  assert.deepEqual(await page.locator('thead th').allTextContents(),
+    ['Line','Identifier','Status','Entity','Prefix','Serial number'])
+  assert.deepEqual((await entries.first().locator('td').allInnerTexts()).slice(-3), ['LLP','AAA','1234'])
   assert.equal(await page.locator('.pagination').count(), 0)
   await input.fill(Array(51).fill('AAA-1234').join('\n'))
   await check.click()
@@ -452,7 +597,7 @@ try {
   await page.locator('.range').evaluate(el => {
     el.addEventListener('focus', () => { el.dataset.atFocus = el.textContent })
   })
-  for (const control of [...await filters.all(), ...await page.locator('.spreadsheet-actions button').all(), page.getByRole('button', {name:'Next'})]) {
+  for (const control of [page.getByRole('button', {name:'Back to input'}), ...await filters.all(), ...await page.locator('.spreadsheet-actions button').all(), page.getByRole('button', {name:'Next'})]) {
     await page.keyboard.press('Tab')
     assert(await visibleFocus(control))
   }
@@ -460,7 +605,7 @@ try {
   assert.equal(await page.locator('.range').getAttribute('data-at-focus'), 'All · Showing 51–51 of 51')
   assert.equal(await entries.count(), 1)
   assert.equal(await entries.first().locator('th').innerText(), '51')
-  await filters.nth(1).click()
+  await chooseFilter(1)
   assert.equal(await page.locator('.range').innerText(), 'Valid · Showing 1–50 of 51')
   assert.equal(await entries.first().locator('th').innerText(), '1')
   await input.fill(['', ...Array(50).fill('aaa-0001'), 'AB-10000'].join('\n'))
@@ -476,10 +621,10 @@ try {
   assert.equal(await entries.first().locator('th').innerText(), '52')
   assert(await next.isDisabled())
   assert(await focused(page.locator('.range')))
-  await filters.nth(1).click()
+  await chooseFilter(1)
   assert.equal(await entries.count(), 50)
   assert.equal(await next.count(), 0)
-  await filters.first().click()
+  await chooseFilter(0)
   await next.click()
   await previous.click()
   assert.equal(await entries.count(), 50)
@@ -523,6 +668,9 @@ try {
       assert(await focused(input))
       await paste(data)
       assert.equal(await countText(), '10,000 identifiers')
+      await input.evaluate(el => { el.scrollTop = el.scrollHeight })
+      await page.waitForFunction(() => document.querySelector('.gutter').textContent.endsWith('10000'))
+      assert((await page.locator('.gutter').textContent()).split('\n').length < 20)
       // Include the results commit, focus transfer, first layout and a subsequent
       // frame with the summary and first row in the viewport. Exclude paste time.
       const ms = await check.evaluate(button => new Promise((resolve, reject) => {
@@ -593,8 +741,15 @@ try {
   assert.equal(requests, 0)
   assert.deepEqual(errors, [])
   watching = false
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.reload({ waitUntil: 'networkidle' })
   await empty()
+  await page.locator('.preview-toggle').click()
+  await page.locator('.switch button:last-child').click()
+  assert.equal(await page.evaluate(() => document.getAnimations().length), 0)
+  assert.equal(await skylineAnimations(), 0)
+  assert.equal(await replay.isVisible(), false)
+  assert.equal(await pause.isVisible(), false)
   assert.deepEqual(await storage(), [0,0,0,0,0,0])
   assert.deepEqual(errors, [])
   console.log('No action requests, console output, page errors, URL changes or browser storage. Reload empty.')

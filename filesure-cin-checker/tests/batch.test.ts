@@ -169,7 +169,9 @@ it.each([
   const row = check(input)
   expect(row.kind).toBe('LLPIN')
   expect(row.issues).toMatchObject([{category:'structural', code:'LLPIN_SEPARATOR', field:'separator'}])
-  expect(row.issues[0]?.message).toMatch(/Move the hyphen \(-\) to position 4/)
+  expect(row.issues[0]?.message).toContain('position 4')
+  if (input === 'AAA1-234') expect(row.issues[0]?.message).toContain('Move the hyphen')
+  else expect(row.issues[0]?.message).not.toContain('Move the hyphen')
   expect(row.issues[0]?.message).toContain('position ' + actual)
   expect(row.fields.serial).toBeUndefined()
   expect(statusOf(row)).toEqual({valid:false, needsReview:false})
@@ -241,4 +243,30 @@ it('preserves line numbers, duplicates, independent errors and counts across all
   expect(result.rows[4]?.original).toBe('AB-10000')
   expect(result.rows[5]?.issues.map(i => i.position)).toEqual([1,4,21])
   expect(result.summary).toEqual({total:7,valid:2,invalid:5,needsReview:1,duplicates:1})
+})
+
+it.each([
+  ['AB-10000', 'Prefix needs 3 letters, found 2. Serial needs 4 digits, found 5.'],
+  ['ABCD-000', 'Prefix needs 3 letters, found 4. Serial needs 4 digits, found 3.'],
+  ['AA-1234', 'Prefix needs 3 letters, found 2.'],
+  ['ABCD-1234', 'Prefix needs 3 letters, found 4.'],
+  ['AAA-12345', 'Serial needs 4 digits, found 5.'],
+  ['AAA-12', 'Serial needs 4 digits, found 2.'],
+  ['AAA-', 'Serial needs 4 digits, found 0.'],
+  ['L17110MH1973PLC019786,', 'Unexpected comma at position 22.'],
+  ['AAA-1234,', 'Unexpected comma at position 9.'],
+  ['L17110MH1973PLC01978', 'Registration number needs 6 digits, found 5.'],
+] as const)('explains identifiable boundary errors in %s', (input, detail) => {
+  const row = check(input)
+  expect(row.issues).toHaveLength(1)
+  expect(row.issues[0]?.message).toContain(detail)
+  expect(row.fields.serial).toBeUndefined()
+  expect(row.fields.registration).toBeUndefined()
+  expect(statusOf(row)).toEqual({ valid: false, needsReview: false })
+})
+
+it('never diagnoses a long line solely from the preview length', () => {
+  const row = check('AAA-' + '0'.repeat(10000))
+  expect(row.issues[0]?.message).toContain('10004')
+  expect(row.issues[0]?.message).not.toContain('found 76')
 })

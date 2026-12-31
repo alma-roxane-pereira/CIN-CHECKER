@@ -12,13 +12,13 @@ const tools = [
     note: 'Open an MCA AOC-4 XBRL file as readable financial statements. Free.', icon: 'doc' as const },
 ]
 
-function Wordmark() {
+export function Wordmark() {
   return <span className="wordmark">
-    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-      <rect x="2" y="3" width="4" height="8" rx="1" />
-      <rect x="2" y="13" width="4" height="8" rx="1" />
-      <rect x="8" y="3" width="4" height="4" rx="1" />
-      <rect x="8" y="9" width="4" height="12" rx="1" />
+    <svg aria-hidden="true" width="30" height="32" viewBox="0 0 30 32" fill="currentColor">
+      <rect x="1" y="1" width="8" height="12" rx="1.4" />
+      <rect x="12" y="1" width="17" height="7" rx="1.4" />
+      <path d="M1 17a1 1 0 0 1 1-1h7v12l-8 3z" />
+      <path d="M12 12a1 1 0 0 1 1-1h12v7h-6v7l-7 2.5z" />
     </svg>
     <span className="wordmark-text">FILESURE</span>
   </span>
@@ -30,7 +30,7 @@ export function SiteHeader() {
 
   useEffect(() => {
     if (!open) return
-    const away = (event: MouseEvent) => {
+    const away = (event: Event) => {
       if (!wrap.current?.contains(event.target as Node)) setOpen(false)
     }
     const escape = (event: KeyboardEvent) => {
@@ -39,9 +39,11 @@ export function SiteHeader() {
         wrap.current?.querySelector('button')?.focus()
       }
     }
+    document.addEventListener('focusin', away)
     document.addEventListener('mousedown', away)
     document.addEventListener('keydown', escape)
     return () => {
+      document.removeEventListener('focusin', away)
       document.removeEventListener('mousedown', away)
       document.removeEventListener('keydown', escape)
     }
@@ -77,12 +79,14 @@ export function SiteHeader() {
             )}
           </div>}
         </div>
+        <a className="nav-link hide-sm guide-link" href="#what-you-get">What you get</a>
+        <a className="nav-link hide-sm" href="#how-it-works">How it works</a>
+        <a className="nav-link hide-sm" href="#questions">FAQs</a>
         <a className="nav-link hide-sm" href={SITE + '/pricing'} target="_blank" rel="noopener noreferrer">Pricing</a>
       </nav>
 
       <a className="header-cta" href={SITE} target="_blank" rel="noopener noreferrer">
-        {/* "Open" is clipped visually on narrow screens but kept in the accessible name. */}
-        <span className="cta-word">Open</span>FileSure <Icon name="external" size={14} />
+        Open FileSure <Icon name="external" size={15} />
       </a>
     </div>
   </header>

@@ -1,85 +1,126 @@
 import { useId, useMemo, useState, type ReactNode } from 'react'
 import { processBatch } from './domain/processBatch'
 import { kolkataYear } from './utils/date'
-import { Anatomy, segmentsFor } from './Anatomy'
+import { segmentsFor } from './Anatomy'
 import { Icon } from './Icon'
 
 /* ------------------------------------------------------------------ preview */
 
-const PREVIEW = 'L17110MH1973PLC019786'
+const examples = [['CIN', 'L17110MH1973PLC019786'], ['LLPIN', 'AAA-1234']] as const
 
-/** The preview is produced by the real engine, so nothing here is hand-written data. */
-export function PreviewCard() {
-  const row = useMemo(() => processBatch(PREVIEW, kolkataYear()).rows[0]!, [])
+export function PreviewCard({ onAdd }: { onAdd: (value: string) => void }) {
+  const [expanded, setExpanded] = useState(false)
+  const [index, setIndex] = useState(0)
+  const [picked, setPicked] = useState<number | null>(null)
+  const [hovered, setHovered] = useState<number | null>(null)
+  const active = hovered ?? picked
+  const [kind, value] = examples[index]!
+  const row = useMemo(() => processBatch(value, kolkataYear()).rows[0]!, [value])
   const segments = segmentsFor(row.normalized, row.kind) ?? []
-  const { listing, state, year, companyType, industry, registration } = row.fields
+  const activePart = active === null ? undefined : segments[active]
+  const { listing, state, year, companyType, industry, registration, serial } = row.fields
+  const fields = kind === 'CIN' ? [
+    ['Listing status', listing], ['Industry code', industry], ['State', state],
+    ['Incorporation year', year], ['Company type', companyType], ['Registration number', registration],
+  ] : [
+    ['Prefix', segments[0]?.value], ['Separator', 'Hyphen (-)'], ['Serial number', serial],
+  ]
 
-  return <div className="preview" role="group" aria-labelledby="preview-title">
-    <p className="caps" id="preview-title">What you get back</p>
+  function switchExample(next: number) {
+    setHovered(null)
+    setPicked(null)
+    setIndex(next)
+  }
 
-    <p className="preview-id"><code>{row.normalized}</code></p>
-    <Anatomy segments={segments} lineNumber={row.lineNumber} />
-
-    <dl className="preview-fields">
-      <div><dt>Entity</dt><dd>Company</dd></div>
-      <div><dt>Listing</dt><dd>{listing}</dd></div>
-      <div><dt>State</dt><dd>{state}</dd></div>
-      <div><dt>Year</dt><dd>{year}</dd></div>
-      <div><dt>Type</dt><dd>{companyType}</dd></div>
-      <div><dt>Industry</dt><dd><code>{industry}</code></dd></div>
-      <div><dt>Registration</dt><dd><code>{registration}</code></dd></div>
-    </dl>
-
-    <p className="preview-foot">
-      Structure only. Whether this company exists or is active is a question for the MCA register.
-    </p>
-  </div>
+  return <section className="preview" aria-label="Example breakdown"
+    onKeyDown={event => {
+      if (event.key === 'Escape') {
+        setPicked(null)
+        setHovered(null)
+      }
+    }}>
+    <div className="preview-body" data-expanded={expanded}>
+      <div className="preview-heading">
+        <h2><Icon name="layers" size={21} /><span>Example<span className="breakdown-label"> breakdown</span></span></h2>
+        <div className="switch" data-kind={kind} role="group" aria-label="Example type">
+          {examples.map(([name], i) =>
+            <button key={name} type="button" aria-pressed={i === index} onClick={() => switchExample(i)}>{name}</button>
+          )}
+        </div>
+      </div>
+      <div className="example-content" key={kind}>
+        <p className="preview-caption" aria-live="polite">
+          {active !== null && activePart
+            ? <>{fields[active]![0]} · <span className="part-meaning">{fields[active]![1]}</span>
+                <span className="part-position">{activePart.from === activePart.to
+                  ? 'Position ' + activePart.from : 'Positions ' + activePart.from + '–' + activePart.to}</span></>
+            : (kind === 'CIN' ? 'Corporate Identity Number' : 'LLP Identification Number') + ' · ' + value.length + ' characters'}
+        </p>
+        <div className="code-strip" role="group" aria-label={'Explore the parts of this ' + kind}>
+          {segments.map((segment, i) => <button key={segment.label} type="button"
+            aria-label={segment.value + ', ' + fields[i]![0] + ', ' + fields[i]![1]}
+            aria-pressed={picked === i} data-active={active === i}
+            onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(i) }}
+            onPointerLeave={() => setHovered(null)}
+            onClick={() => {
+              setHovered(null)
+              setPicked(picked === i ? null : i)
+            }}>
+            {segment.value}
+          </button>)}
+        </div>
+        <button type="button" className="preview-toggle" aria-expanded={expanded}
+          aria-controls="example-panel" onClick={() => setExpanded(!expanded)}>
+          {expanded ? 'Hide fields' : 'Show all ' + fields.length + ' fields'} <Icon name="chevron" />
+        </button>
+        <div id="example-panel">
+          <dl className="preview-fields">
+            {fields.map(([name, meaning], i) => <div key={name} data-active={active === i}
+              onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(i) }}
+              onPointerLeave={() => setHovered(null)}>
+              <dt><span aria-hidden="true" />{name}<span className="sr-only"> ({segments[i]?.value})</span></dt>
+              <dd>{meaning}</dd>
+            </div>)}
+          </dl>
+          {kind === 'LLPIN' && <p className="llp-note"><Icon name="info" size={17} />
+            An LLPIN identifies a limited liability partnership. The serial number gives no information about its state or year of incorporation.</p>}
+        </div>
+      </div>
+      <button className="example" type="button" onClick={() => {
+        setExpanded(false)
+        onAdd(value)
+      }}>
+        <Icon name="plus" size={16} /> Add this {kind} to my list
+      </button>
+    </div>
+  </section>
 }
 
-/* ------------------------------------------------------------- what you get */
-
-const benefits = [
-  {
-    icon: 'list' as const, title: 'A whole column at once',
-    body: 'Paste straight from a spreadsheet, one identifier per line. Every line comes back with its original line number, so you can walk the results and your source side by side.',
-  },
-  {
-    icon: 'segments' as const, title: 'Each field, pulled apart',
-    body: 'Open the details to see the six parts of a CIN or the prefix, hyphen and serial of an LLPIN. LLPINs do not encode a state or year.',
-  },
-  {
-    icon: 'scan' as const, title: 'Errors you can act on',
-    body: 'See the position of a typo or invisible character. Choose Edit on the affected line to correct it and recheck your list.',
-  },
-  {
-    icon: 'pin' as const, title: 'Historical codes kept',
-    body: 'Jurisdiction codes retired or renamed over the years still resolve: UR and UT, OR and OD, CT and CG, TS and TG, plus the merged Dadra and Nagar Haveli and Daman and Diu.',
-  },
-  {
-    icon: 'warning' as const, title: 'Honest uncertainty',
-    body: 'Where published sources disagree or a code is ambiguous, the result says so and asks you to confirm with the MCA instead of guessing a confident answer.',
-  },
-  {
-    icon: 'lock' as const, title: 'Nothing leaves the page',
-    body: 'All checking happens in your browser. No upload, no account, no logging, no analytics on what you paste, and nothing kept after you close the tab.',
-  },
-]
+const highlights = [
+  ['building', 'Entity type', 'See whether the number identifies a company or a limited liability partnership (LLP).'],
+  ['chart', 'Listing status', 'Read the first letter of a CIN. L means listed and U means unlisted.'],
+  ['pin', 'State or territory', 'See which jurisdiction the CIN code represents, including historical codes.'],
+  ['calendar', 'Incorporation year', 'Find the four-digit year in a CIN. The last four digits of an LLPIN are a serial number.'],
+  ['layers', 'Company type', 'Read the company classification, such as private limited, public limited or one person company.'],
+  ['scan', 'Validation and errors', 'Locate typos by line and character position. Edit a line and recheck the whole list.'],
+] as const
 
 export function WhatYouGet() {
+  const [open, setOpen] = useState(false)
   return <section className="band" id="what-you-get" aria-labelledby="what-you-get-title">
     <div className="shell">
       <p className="caps rust">What you get</p>
       <h2 id="what-you-get-title">Every identifier, read field by field</h2>
-      <p className="lede">
-        A CIN carries six pieces of information and an LLPIN three. This reads them out, checks
-        each one against the rules, and tells you precisely where a line goes wrong.
-      </p>
-      <ul className="cards-grid">
-        {benefits.map(item =>
-          <li key={item.title} className="feature">
-            <span className="feature-icon"><Icon name={item.icon} /></span>
-            <h3>{item.title}</h3>
-            <p>{item.body}</p>
+      <p className="guide-intro">A CIN has six parts. An LLPIN has three. The checker explains each part and shows you where a line goes wrong.</p>
+      <button type="button" className="guide-toggle" aria-controls="field-guide" aria-expanded={open}
+        onClick={() => setOpen(!open)}>
+        {open ? 'Hide field guide' : 'Explore the fields'} <Icon name="chevron" />
+      </button>
+      <ul id="field-guide">
+        {highlights.map(([icon, title, description]) =>
+          <li key={title}>
+            <span className="feature-icon"><Icon name={icon} size={20} /></span>
+            <div><h3>{title}</h3><p>{description}</p></div>
           </li>
         )}
       </ul>
@@ -99,7 +140,7 @@ export function HowItWorks() {
   return <section className="band how" id="how-it-works" aria-labelledby="how-it-works-title">
     <div className="shell">
       <p className="caps rust centred">How it works</p>
-      <h2 id="how-it-works-title" className="centred">Three steps, no sign-in</h2>
+      <h2 id="how-it-works-title" className="centred">Check a list in three steps</h2>
       <ol className="steps">
         {steps.map((step, index) =>
           <li key={step.title}>
@@ -142,10 +183,7 @@ function Accordion({ items }: { items: { q: string, a: ReactNode, chip?: string 
 const faqs = [
   {
     q: 'Does a valid result mean the company is registered?',
-    a: <p>No, and this is the most important thing on the page. A valid result means the identifier is
-      <em> built correctly</em> — right length, right characters in the right places, codes this tool
-      recognises. It is not a lookup. A well-formed identifier that was never issued to anybody will
-      still come back valid. To confirm a company exists or is active, check the MCA register.</p>,
+    a: <p>No. A valid result means the format and supported codes passed the checks. Even a number that was never issued can pass. Check the MCA register to confirm registration and current status.</p>,
   },
   {
     q: 'Why is an identifier marked invalid?',
@@ -158,7 +196,7 @@ const faqs = [
     a: <>
       <p><strong>Unavailable</strong> means the field cannot be read reliably.
         <strong> Unresolved</strong> means the code can be read but is missing from this tool’s reference data.</p>
-      <p><strong>Not encoded</strong> means the LLPIN contains no state or year.
+      <p>In CSV exports, <strong>Not encoded</strong> means the LLPIN contains no state or year.
         <strong> Not applicable</strong> means a company field, such as listing or company type, does not apply to an LLP.</p>
     </>,
   },
@@ -195,8 +233,7 @@ const faqs = [
   },
   {
     q: 'How many can I check at once?',
-    a: <p>There is no fixed cap. Tens of thousands of lines are handled comfortably and results are paged
-      fifty at a time. Very large lists use more memory, since everything stays in the page.</p>,
+    a: <p>There is no fixed limit. Results appear in pages of 50. Large lists use more memory, so try smaller batches if your browser slows down.</p>,
   },
 ]
 
@@ -204,7 +241,7 @@ export function Faq() {
   return <section className="band" id="questions" aria-labelledby="questions-title">
     <div className="shell narrow">
       <p className="caps rust">Questions</p>
-      <h2 id="questions-title">Before you trust a result</h2>
+      <h2 id="questions-title">Understanding your results</h2>
       <Accordion items={faqs} />
     </div>
   </section>
@@ -237,8 +274,7 @@ const formats = [
         <div><dt>Position 4 — Separator</dt><dd>A plain ASCII hyphen. An en dash or minus sign is rejected.</dd></div>
         <div><dt>Positions 5–8 — Serial</dt><dd>Four digits. These are a serial number, not a year.</dd></div>
       </dl>
-      <p>An LLPIN carries no state, no year and no company type, so those fields are reported as
-        not encoded rather than guessed.</p>
+      <p>Check MCA records for an LLP’s registered state and year of incorporation. Listing status and company type do not apply to LLPs.</p>
     </>,
   },
   {
@@ -262,7 +298,7 @@ export function FormatGuide() {
   return <section className="band" id="formats" aria-labelledby="formats-title">
     <div className="shell narrow">
       <p className="caps rust">The formats</p>
-      <h2 id="formats-title">What a CIN and an LLPIN actually encode</h2>
+      <h2 id="formats-title">CIN and LLPIN formats</h2>
       <Accordion items={formats} />
     </div>
   </section>

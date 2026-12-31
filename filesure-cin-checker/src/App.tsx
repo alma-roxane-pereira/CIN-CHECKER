@@ -1,7 +1,8 @@
-import { useRef, useState, type ClipboardEvent, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { processBatch, type Batch } from './domain/processBatch'
 import { kolkataYear } from './utils/date'
 import { Icon } from './Icon'
+import { IdentifierInput } from './IdentifierInput'
 import { Results } from './Results'
 import { SiteHeader } from './SiteHeader'
 import { SiteFooter } from './SiteFooter'
@@ -22,18 +23,42 @@ const sample = [
   'AB-10000',
 ].join('\n')
 
-const examples = [['CIN', 'L17110MH1973PLC019786'], ['LLPIN', 'AAA-1234']] as const
-
 const benefits = [
   ['list', 'Check a whole column', 'Keep line numbers and spot duplicates.'],
   ['shield', 'Keep your data private', 'Checks run entirely in your browser.'],
   ['download', 'Work in your spreadsheet', 'Copy the column or export filtered results.'],
 ] as const
 
-// Count lines containing something besides ASCII spaces and tabs.
-// Unicode whitespace remains significant, just as it does in processBatch.
-function countEntries(text: string) {
-  return text.match(/[^\r\n \t][^\r\n]*/g)?.length ?? 0
+function Skyline() {
+  const artwork = useRef<HTMLObjectElement>(null)
+
+  const [paused, setPaused] = useState(false)
+  const toggleLabel = paused ? 'Resume skyline animation' : 'Pause skyline animation'
+
+  function syncPlayback() {
+    artwork.current?.contentDocument?.documentElement.classList.toggle('paused', paused)
+  }
+
+  useEffect(syncPlayback, [paused])
+
+  function replay() {
+    setPaused(false)
+    // Rewind the embedded SVG in place so replay never reloads the asset.
+    for (const animation of artwork.current?.contentDocument?.getAnimations() ?? []) {
+      animation.currentTime = 0
+    }
+  }
+
+  return <div className="skyline">
+    <object ref={artwork} data="/skyline.svg" type="image/svg+xml" aria-hidden="true" tabIndex={-1} onLoad={syncPlayback} />
+    <button type="button" className="skyline-toggle" title={toggleLabel} aria-label={toggleLabel}
+      onClick={() => setPaused(value => !value)}>
+      <Icon name={paused ? 'play' : 'pause'} size={14} />
+    </button>
+    <button type="button" className="skyline-replay" aria-label="Replay skyline animation" title="Replay skyline animation" onClick={replay}>
+      <Icon name="replay" />
+    </button>
+  </div>
 }
 
 export default function App() {
@@ -43,7 +68,26 @@ export default function App() {
   const [checkId, setCheckId] = useState(0)
   const [error, setError] = useState('')
   const input = useRef<HTMLTextAreaElement>(null)
-  const count = countEntries(text)
+  const hasDraft = !!saved?.text
+
+  // Reveal each section once. Content stays readable without the observer.
+  useEffect(() => {
+    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        entry.target.classList.add('in-view')
+        observer.unobserve(entry.target)
+      }
+    }, { rootMargin: '0px 0px -5% 0px' })
+    document.querySelectorAll('.band h2, #field-guide li, .steps, .site-footer').forEach(el => observer.observe(el))
+    return () => observer.disconnect()
+  }, [])
+
+  function focusInput() {
+    input.current?.focus({ preventScroll: true })
+    input.current?.scrollIntoView({ block: 'center' })
+  }
 
   function edit(value: string) {
     setText(value)
@@ -54,14 +98,13 @@ export default function App() {
   function clear() {
     setSaved(null)
     edit('')
-    input.current?.focus()
+    focusInput()
     input.current?.setSelectionRange(0, 0)
-    if (input.current) input.current.scrollTop = 0
-    input.current?.scrollIntoView({ block: 'center' })
+    input.current?.scrollTo(0, 0)
   }
 
   function trySample() {
-    if (text && text !== sample) setSaved({ text, batch })
+    setSaved({ text, batch })
     setText(sample)
     check(sample)
   }
@@ -73,10 +116,7 @@ export default function App() {
     setSaved(null)
     setError('')
     setCheckId(id => id + 1)
-    if (!saved.batch) {
-      input.current?.focus()
-      input.current?.scrollIntoView({ block: 'center' })
-    }
+    if (!saved.batch) focusInput()
   }
 
   function updateLine(line: number, value: string) {
@@ -92,20 +132,13 @@ export default function App() {
   function appendExample(value: string) {
     const separator = text && !text.endsWith('\n') ? '\n' : ''
     edit(text + separator + value)
-    input.current?.focus()
-  }
-
-  function pasteBatch(event: ClipboardEvent<HTMLTextAreaElement>) {
-    // Chrome can process long multiline insertions one line at a time.
-    // Apply large pastes in one edit, preserving the text outside the selection.
-    const pasted = event.clipboardData.getData('text/plain')
-    if (pasted.length < 4096 || !/[\r\n]/.test(pasted)) return
-    event.preventDefault()
-    const field = event.currentTarget
-    field.setRangeText(pasted, field.selectionStart, field.selectionEnd, 'end')
-    // setRangeText does not fire input. Let React track this edit so a later
-    // deletion back to the pre-paste value is also recognized as a change.
-    field.dispatchEvent(new Event('input', { bubbles: true }))
+    focusInput()
+    requestAnimationFrame(() => {
+      const field = input.current!
+      field.setSelectionRange(field.value.length, field.value.length)
+      field.scrollTop = field.scrollHeight
+      field.scrollLeft = 0
+    })
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -133,75 +166,51 @@ export default function App() {
   return <>
     <SiteHeader />
     <main>
-      <section className="intro" aria-labelledby="title">
-        <div className="shell hero">
-          <div className="hero-copy">
-            <header>
-              <span className="eyebrow">
-                <span className="dot" aria-hidden="true" />
-                Free tool <span aria-hidden="true">·</span> No account required
-              </span>
-              <h1 id="title">Check a CIN or LLPIN, <span>free.</span></h1>
-              <p className="lede">
-                Check one Indian company or LLP number, or paste a whole column.
-                See what each part means and where to fix a typo.
-              </p>
-            </header>
-
-            <form onSubmit={submit} autoComplete="off">
+      <section className={batch ? 'intro checked' : 'intro'} aria-labelledby="title">
+        <div className="shell">
+          <header className="hero-heading">
+            <p className="tool-label"><span aria-hidden="true" />Free tool · No sign-in required</p>
+            <h1 id="title">
+              <span>CIN</span>{' '}<span>&amp;</span>{' '}<span>LLPIN</span>{' '}
+              <span className="accent">Checker<svg viewBox="0 0 206 15" aria-hidden="true" preserveAspectRatio="none">
+                <path pathLength="1" d="M3 12Q91 -3 203 7Q132 6 86 13" />
+              </svg></span>
+            </h1>
+            <p className="lede">Check Indian company and LLP numbers<span>, decode each field and spot errors</span>.</p>
+            <Skyline />
+          </header>
+          <div className="workspace">
+            <form className="checker" onSubmit={submit} autoComplete="off">
               <div className="form-heading">
-                <div>
-                  <label htmlFor="identifiers">Enter identifiers</label>
-                  <p id="hint">One CIN or LLPIN per line</p>
-                </div>
+                <label htmlFor="identifiers">{saved ? 'Sample list' : 'Enter identifiers'}</label>
                 <button type="button" className="sample" onClick={saved ? restore : trySample}>
-                  <Icon name={saved ? 'list' : 'sample'} /> {saved ? 'Restore list' : 'Try sample'}
+                  <Icon name={saved ? 'list' : 'sample'} size={16} />
+                  {saved ? hasDraft ? 'Restore list' : 'Exit sample' : 'Try sample'}
                 </button>
               </div>
-              {saved && <p className="sample-note">Your original list is safe in this tab. Restore list brings it back. Clear all removes both lists.</p>}
-              <textarea id="identifiers" ref={input} value={text} spellCheck={false} onPaste={pasteBatch}
-                autoCapitalize="off" autoCorrect="off" autoComplete="off"
-                aria-invalid={!!error} aria-describedby={error ? 'hint input-error' : 'hint'}
-                placeholder="Paste identifiers here…" onChange={event => edit(event.target.value)} />
-              {error && <p id="input-error" role="alert"><Icon name="error" />{error}</p>}
-              <div className="actions">
-                <output htmlFor="identifiers" aria-live="off">
-                  <Icon name="list" /> {count.toLocaleString('en-IN')} {count === 1 ? 'identifier' : 'identifiers'}
-                </output>
-                <button type="button" className="clear" onClick={clear}>
-                  <Icon name="clear" /> {saved ? 'Clear all' : 'Clear'}
-                </button>
-                <button type="submit" className="primary">Check identifiers <Icon name="arrow" /></button>
-              </div>
+              <p id="hint">One CIN or LLPIN per line.<span> You can paste a spreadsheet column.</span></p>
+              {hasDraft && <p className="sample-note">Restore list brings back your original input. Clear all removes both lists.</p>}
+              <IdentifierInput input={input} text={text} error={error} saved={hasDraft} edit={edit} clear={clear} />
+              <button type="submit" className="primary">Check identifiers <Icon name="arrow" /></button>
+              <p className="privacy">
+                <Icon name="shield" size={17} /> <span>Processed in your browser. <span>No MCA registry verification.</span></span>
+              </p>
             </form>
-
-            <div className="examples">
-              <span>Examples</span>
-              {examples.map(([kind, value]) =>
-                <button type="button" key={value} className="example" onClick={() => appendExample(value)}>
-                  {kind} <code>{value}</code>
-                </button>
-              )}
-            </div>
-            <p className="privacy">
-              <Icon name="shield" /> Checked in your browser. No uploads, storage or logging. No MCA registry verification.
-            </p>
+            <PreviewCard key={checkId} onAdd={appendExample} />
           </div>
-
-          <PreviewCard />
         </div>
 
         {!batch && <div className="shell">
           <ul className="stats">
             {benefits.map(([icon, label, detail]) =>
-              <li key={label}><Icon name={icon} size={20} /><div><strong>{label}</strong><span>{detail}</span></div></li>
+              <li key={label}><span className="feature-icon"><Icon name={icon} size={22} /></span><div><strong>{label}</strong><span>{detail}</span></div></li>
             )}
           </ul>
         </div>}
       </section>
 
       {batch && <Results key={checkId} batch={batch} onUpdate={updateLine}
-        onRestore={saved ? restore : undefined} onStart={clear} sample={text === sample || !!saved} />}
+        onRestore={hasDraft ? restore : undefined} onStart={clear} onReturn={focusInput} sample={!!saved} />}
 
       <WhatYouGet />
       <HowItWorks />

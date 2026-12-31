@@ -20,42 +20,30 @@ npm run dev
 
 Open the address printed by Vite, normally `http://localhost:5173`. On Windows, use `npm.cmd` if PowerShell blocks npm scripts. No environment variables or API keys are needed.
 
-1. Enter one identifier or paste a column and select **Check identifiers**. **Try sample** runs immediately. If you already entered a list, **Back to my list** restores it in this tab. **Clear all** clears both lists.
+1. Enter one identifier or paste a column and select **Check identifiers**. **Try sample** runs immediately. If you already entered a list, **Back to my list** restores it in this tab. **Clear all** clears both lists. Editing sample lines keeps you in sample mode. **Back to input** returns to a personal list without erasing the results.
 2. The sample starts with the PRD mixed paste. Its 12 lines contain one blank and 11 identifiers. Eight pass, three fail, three need review and one repeats line 1.
-3. Single results open with details visible. In a batch, select **Show details** to see labelled segments when field positions are reliable. Select **Edit** to correct one line. **Save and recheck** updates the full input and recounts duplicates. Escape cancels the edit.
-4. For batches, choose **All**, **Valid**, **Invalid**, **Needs review** or **Duplicates**. Each repeat shows the first matching source line. Changing filters returns to page one. Pagination stays above the list as you scroll.
-5. **Export CSV** downloads all pages of the active filter. Import registration numbers and serials as text to preserve leading zeros. **Copy cleaned column** copies the full normalized batch, including invalid entries, repeats and blank lines. A selectable field appears if clipboard access fails. Both outputs prefix potential formulas with an apostrophe.
+3. CIN results show the entity, listing, state or territory, year and company type immediately. LLPIN results show the prefix and serial when readable. Select **Show breakdown** for the individual segments. Select **Edit** to correct one line. **Save and recheck** updates the full input and recounts duplicates. Escape cancels the edit.
+4. For batches, use the **All results** selector on phones or the filter buttons on larger screens. Choose **All**, **Valid**, **Invalid**, **Needs review** or **Duplicates**. Each repeat shows the first matching source line. Changing filters returns to page one. Pagination stays above the list as you scroll.
+5. On phones, expand **Copy or export**. **Export CSV** downloads all pages of the active filter. Import registration numbers and serials as text to preserve leading zeros. **Copy cleaned column** copies the full normalized batch, including invalid entries, repeats and blank lines. A selectable field appears if clipboard access fails. Both outputs prefix potential formulas with an apostrophe.
 6. Edit to dismiss stale results or use **Clear** to reset the form and return focus to the input. A downloaded file or clipboard copy can remain on your device.
-
-## The page
-
-| Section | Purpose |
-| --- | --- |
-| Header | Sticky navigation with a Free Tools menu linking to FileSure's live tools. The checker marks itself as the current entry and as a prototype. |
-| Hero | Free-tool label, heading, description, the input, and a preview card produced by running the real engine on the documented example. |
-| Benefits | Batch checking, privacy and spreadsheet actions. |
-| Results | One expanded result or a compact batch with five filters, editable rows and 50 results per page. |
-| What you get | Six capabilities, including historical code coverage and how uncertainty is reported. |
-| How it works | Three steps: paste, check, work the errors. |
-| Questions | Answers about verification, encoded fields, warnings, spreadsheet handling, privacy and batch size. |
-| The formats | Accordion covering CIN fields, LLPIN fields and which codes are recognised. |
-| Footer | Navigation plus an explicit notice that this is an unaffiliated prototype performing no MCA lookup. |
 
 ## Screenshots
 
-![Desktop checker showing the input, preview and benefits](docs/qa/ux-1366-new-home.png)
+![Desktop input and interactive CIN example](docs/qa/checker-desktop.png)
 
-[Batch view](docs/qa/ux-1366-new-batch.png) · [Single check](docs/qa/ux-360-new-single.png) · [Edit a line](docs/qa/ux-360-new-edit.png) · [Mobile pagination](docs/qa/ux-360-new-last.png)
+[Phone input](docs/qa/checker-phone.png) · [Batch results](docs/qa/checker-batch.png) · [Invalid filter](docs/qa/checker-invalid.png) · [CIN](docs/qa/checker-single.png) · [LLPIN](docs/qa/checker-llpin.png) · [LLP batch](docs/qa/checker-llp-table.png) · [What you get](docs/qa/checker-guide.png)
 
-These captures show the local build. Earlier releases are documented in the [QA report](docs/frontend-qa.md).
+These captures show the local build. The public link may serve an earlier release.
 
 ## Design
 
-The interface follows FileSure's published design system. The reference pages were opened in a real browser and their rendered tokens read directly, rather than approximated by eye; `filesure.in` exposes 334 CSS custom properties, so the palette, type scale, spacing and radii here are the site's own values. Geist and Geist Mono are self-hosted locally under their own licence and happen to be the families the reference site uses.
+The [design reference](docs/design-reference.md) records the earlier FileSure study. The checker uses self-hosted Geist and Geist Mono, a lavender palette and a locally drawn skyline. The city rises once. Clouds, birds, the flag and reflections keep moving. Use **Pause skyline animation** to stop the motion and **Resume skyline animation** to continue. Click or tap the skyline to replay the entrance, or focus **Replay skyline animation** and press Enter. With reduced motion enabled, the illustration stays still. The darker purple action colour improves white text contrast.
 
-Two deliberate divergences improve legibility: button fills use `#864d94` rather than `#a860b9`, because white text on the lighter purple measures 4.17:1 and fails AA at 14px, and two small-text greys were darkened from `#a4a4a4`. Product surfaces that would be dead links or fake actions — sign-in, demo booking, site search — were not reproduced.
+Each source row has a number, including blank lines. Only visible numbers and a small buffer are rendered. The example panel uses the validation engine for both CIN and LLPIN examples. On smaller screens, tap a coloured segment to see its meaning. Choose **Show all 6 fields** for a CIN or **Show all 3 fields** for an LLPIN to open the full breakdown. Adding an example appends it to the current input.
 
-A table at 960 CSS pixels and above becomes labelled cards on narrower screens. Status is always carried by text as well as colour. See the [design reference](docs/design-reference.md) for the full token capture, the rationale and the verification log. This is an independent assessment project and is not affiliated with FileSure India Private Limited.
+Below 960 CSS pixels, labelled cards replace the batch table. At 640 pixels and below, a native selector provides all five filters and the spreadsheet controls expand on demand. Every status has a text label. The **What you get** section presents six explanations on desktop. Select **Explore the fields** to read them on a phone.
+
+This is an independent assessment project and is unaffiliated with FileSure India Private Limited.
 
 ## How to interpret a result
 
@@ -83,13 +71,14 @@ React 19, strict TypeScript, Vite and plain CSS build a static page. The [archit
 | Location | Responsibility |
 | --- | --- |
 | [App.tsx](src/App.tsx) and [date.ts](src/utils/date.ts) | Keep input and results in memory. Supply the Asia/Kolkata year once per submission. Compose the page sections. |
+| [IdentifierInput.tsx](src/IdentifierInput.tsx) | Handle large pastes and show visible source line numbers alongside the editable text. |
 | [processBatch.ts](src/domain/processBatch.ts) | Track source lines, first occurrences, verdicts and totals. |
 | [spreadsheet.ts](src/domain/spreadsheet.ts) and [SpreadsheetActions.tsx](src/SpreadsheetActions.tsx) | Format filtered CSV and the aligned column in memory. Start a local download or copy on request. |
 | [classify.ts](src/domain/classify.ts) and [validateIdentifier.ts](src/domain/validateIdentifier.ts) | Recognize shapes, validate segments and return decoded fields and diagnostics. |
 | [Results.tsx](src/Results.tsx), [ResultsList.tsx](src/ResultsList.tsx) and [LineEditor.tsx](src/LineEditor.tsx) | Filter before pagination, manage keyboard focus, show issues and edit one source line at a time. |
 | [Anatomy.tsx](src/Anatomy.tsx) | Slice an identifier into labelled segments using the positions the domain already reports. Presentation only. |
 | [SiteHeader.tsx](src/SiteHeader.tsx) and [SiteFooter.tsx](src/SiteFooter.tsx) | Navigation, the Free Tools menu and the prototype disclaimer. |
-| [Content.tsx](src/Content.tsx) | Preview card, capability cards, steps, and the two accordions. |
+| [Content.tsx](src/Content.tsx) | Interactive examples, field guide, steps, questions and format reference. |
 
 The application renders user input as plain text. It has no backend, analytics, identifier uploads, persistent input history, external lookup or runtime AI. Fonts and icons ship with the app.
 
@@ -109,25 +98,25 @@ Vitest runs the domain suites. The build repeats strict checking and emits `dist
 
 ## Local QA results
 
-Measured on the current build, 30 December 2026.
+Measured on the local build, 31 December 2026.
 
 | Check | Result |
 | --- | --- |
-| Domain and regression tests | 182 passed across three test files |
-| Browser regression script | Passed at 1440, 1024, 960, 768, 390 and 360 CSS pixels |
+| Domain and regression tests | 193 passed across three test files |
+| Browser regression script | Passed at 1440, 1024, 960, 768, 390, 360 and 320 CSS pixels |
 | Additional layout checks | No sampled overflow at 320, 360, 768, 960 or 1440 pixels |
-| Primary action | Visible without scrolling at all six scripted viewports |
-| Text contrast | Lowest sampled ratios were 4.741 to 1 for normal text and 3.406 to 1 for large text |
-| Keyboard and semantics | Checked navigation, editing line 51 and reset at 200% zoom. Verified warning and error text in the accessibility tree. |
+| Primary action | Visible without scrolling at ten widths from 320 to 1920 pixels. The open Free Tools menu stayed inside the viewport. |
+| Text contrast | Lowest sampled ratios were 4.755 to 1 for normal text and 3.797 to 1 for large text |
+| Keyboard and semantics | Verified keyboard navigation, focus return, edit cancellation, filter changes and page changes. Earlier zoom checks are documented separately. |
 | Action-triggered network requests | Zero in the tested production preview |
 | Browser storage | None written; reload returns an empty form |
-| 10,000 valid CINs | 76.3 ms median |
-| 10,000 malformed CINs | 86.0 ms median |
-| Production bundle | 23.63 kB CSS (5.52 kB gzip), 269.52 kB JS (85.46 kB gzip) |
+| 10,000 valid CINs | 137.6 ms median |
+| 10,000 malformed CINs | 170.3 ms median |
+| Production bundle | 39.26 kB CSS (9.25 kB gzip), 276.34 kB JS (87.65 kB gzip) |
 
 Headless Chrome 159.0.8154.113 on Windows x64, Intel Core i7-12700H, 31.7 GiB RAM. Each median covers three timed runs after warm-up, from Check to the first 50 rows and totals after two animation frames. Paste time is excluded. All 200 pages were checked for each workload.
 
-Fourteen axe-core scans on the local preview reported zero violations. Contrast was checked separately. The scan script is [tests/scan.mjs](tests/scan.mjs); it is not wired to an npm script and loads axe-core from the ignored `test-results/` directory, so reproducing it needs a local `axe-core` install first. The browser tests read temporary CSV downloads and simulated clipboard success and denial to leave the system clipboard unchanged.
+Twenty-two axe-core scans on the local preview reported zero violations. Contrast was checked separately. The scan script is [tests/scan.mjs](tests/scan.mjs); it is not wired to an npm script and loads axe-core from the ignored `test-results/` directory, so reproducing it needs a local `axe-core` install first. The browser tests read temporary CSV downloads and simulated clipboard success and denial to leave the system clipboard unchanged.
 
 The [QA report](docs/frontend-qa.md) includes fixtures, corrections, screenshots and supplemental accessibility and zoom checks. Those supplemental probes are separate from the browser regression script. See the [test plan](docs/test-plan.md) for domain-only benchmarks, the [design reference](docs/design-reference.md) for the redesign verification log and the [release checklist](docs/release-checklist.md) for the clean rerun.
 
@@ -147,5 +136,7 @@ Review exposed a displaced LLPIN hyphen, missed concatenated identifiers and shi
 The redesign repeated that pattern. Six regressions were found by running the build rather than reading it: header overflow at 390 pixels, a wrapping navigation label, overflow at 320–360 after that fix, segments mislabelled when a hyphen is displaced, a lookalike hyphen glyph shown in place of the real character, and seven contrast failures. Each was fixed and re-measured. One browser-test assertion was deliberately extended rather than relaxed, because adding navigation necessarily places header controls ahead of the form in the focus order; the [design reference](docs/design-reference.md) records that change and the reasoning.
 
 A final independent evaluation, run against the rendered application rather than the source, found two further defects that the suite could not have caught. A surplus LLPIN hyphen, as in `AAA--1234`, was reported as `Move the hyphen (-) to position 4` when position 4 already held one, so the instruction could not be acted on. That input was already covered by a test, but the test asserted only the issue code, never the message, so 180 tests stayed green over wrong wording; the fix is now pinned by an exact-string assertion. The caveat qualifying decoded fields on invalid rows also sat inside the collapsed details panel, while the decoded state, year and company type stayed visible above it, and has been moved into the always-visible part of the row.
+
+The latest review found that moving the hyphen in `AB-10000` still produced an invalid prefix. The updated tests check the actual counts for both fields and preserve the positional diagnosis. Opening the mobile Free Tools menu also exposed overflow that closed-menu tests missed. The browser suite now measures the open menu and checks that sample edits preserve the return action.
 
 The [defect record](docs/frontend-qa.md#9-execution-record-and-defect-reporting) documents the earlier retests. Original conversations and applicable share links belong in [ai-chats](ai-chats/). Their submission status is tracked in the [release checklist](docs/release-checklist.md).

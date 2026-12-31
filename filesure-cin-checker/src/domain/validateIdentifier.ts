@@ -56,7 +56,27 @@ function receivedLength(length: number) {
 
 // Require complete shapes across the whole line, including beyond the preview.
 const shape = /(?:[A-Z]{3}-\d{4}|[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6})/.source
+const trailingComma = new RegExp('^' + shape + ',$')
 const multipleIdentifiers = new RegExp('^' + shape + '(?:[,;\\s]*' + shape + ')+$')
+
+// Only count fields with unambiguous boundaries. A short preview cannot tell
+// us the length of the final field, so the caller must supply a complete line.
+function widthProblem(text: string, kind: Kind) {
+  if (kind === 'LLPIN') {
+    const parts = /^([A-Z]+)-(\d*)$/.exec(text)
+    if (!parts) return ''
+    const prefix = parts[1]!.length
+    const serial = parts[2]!.length
+    return [
+      prefix !== 3 && 'Prefix needs 3 letters, found ' + prefix + '.',
+      serial !== 4 && 'Serial needs 4 digits, found ' + serial + '.',
+    ].filter(Boolean).join(' ')
+  }
+  if (kind === 'CIN' && /^[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d*$/.test(text)) {
+    return 'Registration number needs 6 digits, found ' + (text.length - 15) + '.'
+  }
+  return ''
+}
 
 export function validateIdentifier(chars: readonly string[], length: number, year: number, fullText?: string): Result {
   const text = chars.join('')
@@ -85,19 +105,32 @@ export function validateIdentifier(chars: readonly string[], length: number, yea
       'Add a hyphen (-) after the first three letters, at position 4.', 4)
     return result
   }
-  if (kind === 'LLPIN' && displacedHyphen(text)) {
+  if (kind === 'LLPIN' && length === chars.length && displacedHyphen(text)) {
     const actual = chars.findIndex((c, index) => c === '-' && index !== 3) + 1
     // Position 4 already holds a separator, so this one is surplus, not displaced.
     // Telling the reader to move a hyphen that is already in place cannot be acted on.
     const surplus = chars[3] === '-'
-    issue('structural', 'LLPIN_SEPARATOR', 'separator',
-      (surplus
+    const problem = widthProblem(text, kind)
+    const message = problem
+      ? problem + ' Expected a hyphen at position 4, found it at position ' + actual + '.'
+      : surplus
         ? 'Remove the extra hyphen (-) at position ' + actual + '.'
-        : 'Move the hyphen (-) to position 4. It is currently at position ' + actual + '.') +
-      ' ' + receivedLength(length), actual)
+        : 'Move the hyphen (-) to position 4. It is currently at position ' + actual + '.'
+    issue('structural', 'LLPIN_SEPARATOR', 'separator',
+      length === expected ? message : message + ' ' + receivedLength(length), actual)
     return result
   }
   if (kind === 'UNKNOWN' || length !== expected) {
+    if (kind !== 'UNKNOWN' && length === chars.length) {
+      const comma = length === expected + 1 && trailingComma.test(text)
+      const detail = comma ? 'Unexpected comma at position ' + length + '.' : widthProblem(text, kind)
+      if (detail) {
+        const rule = kind === 'LLPIN' ? 'An LLPIN has 8 characters.' : 'A CIN has 21 characters.'
+        issue('structural', kind + '_LENGTH', 'identifier',
+          detail + ' ' + rule + ' ' + receivedLength(length), comma ? length : undefined)
+        return result
+      }
+    }
     const bad = chars.findIndex(c => !/^[!-~]$/.test(c))
     const unexpected = chars[bad]
     const extra = unexpected ? ' Unexpected ' + (unexpected === ' ' ? 'space (U+0020)' : observed(unexpected)) +

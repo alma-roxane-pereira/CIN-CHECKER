@@ -22,6 +22,7 @@ type Props = {
   batch: Batch
   sample: boolean
   onStart: () => void
+  onReturn: () => void
   onRestore?: () => void
   onUpdate: (line: number, value: string) => Batch
 }
@@ -35,7 +36,7 @@ function filtered(rows: BatchRow[], filter: Filter) {
   })
 }
 
-export function Results({ batch, sample, onRestore, onStart, onUpdate }: Props) {
+export function Results({ batch, sample, onRestore, onStart, onReturn, onUpdate }: Props) {
   const [filter, setFilter] = useState<Filter>('total')
   const [page, setPage] = useState(1)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -101,7 +102,7 @@ export function Results({ batch, sample, onRestore, onStart, onUpdate }: Props) 
   const actions = <SpreadsheetActions key={filter + revision} batch={batch} matches={matches} filterLabel={filters[filter]} />
   const trust = <div className="trust" role="note">
     <Icon name="info" />
-    <p><strong>Format check only.</strong> This does not confirm registration or current status with the Ministry of Corporate Affairs (MCA). Historical codes may be missing.</p>
+    <p><strong>Format check only.</strong> No MCA registration or status check. Historical codes may be missing.</p>
   </div>
 
   return <section className={single ? 'results single' : 'results'} aria-labelledby="results-heading">
@@ -110,8 +111,10 @@ export function Results({ batch, sample, onRestore, onStart, onUpdate }: Props) 
       <h2 id="results-heading" tabIndex={-1} ref={heading} aria-describedby="totals">
         {sample ? 'Sample results' : single ? 'Your result' : 'Results'}
       </h2>
-      {sample && <button type="button" className="sample" onClick={onRestore ?? onStart}>
+      {sample ? <button type="button" className="sample" onClick={onRestore ?? onStart}>
         {onRestore ? 'Back to my list' : 'Check my own list'}
+      </button> : <button type="button" className="sample" onClick={onReturn}>
+        <Icon name="up" size={16} /> Back to input
       </button>}
     </div>
     <span id="totals" className="sr-only">
@@ -120,6 +123,11 @@ export function Results({ batch, sample, onRestore, onStart, onUpdate }: Props) 
       {number(summary.duplicates)} {summary.duplicates === 1 ? 'duplicate' : 'duplicates'}.
     </span>
     {!single && <>
+    <div className="mobile-summary">
+      <span>{number(summary.total)} checked</span>
+      <span><Icon name="check" size={16} />{number(summary.valid)} valid</span>
+      <span><Icon name="error" size={16} />{number(summary.invalid)} invalid</span>
+    </div>
     <div className="filters" role="group" aria-label="Filter results">
       {(Object.keys(filters) as Filter[]).map(key =>
         <button type="button" key={key} aria-pressed={filter === key} onClick={() => changeFilter(key)}>
@@ -132,8 +140,20 @@ export function Results({ batch, sample, onRestore, onStart, onUpdate }: Props) 
       {summary.needsReview > 0 && 'Even a valid format can contain details to verify. '}
       {summary.duplicates > 0 && 'Duplicates count only repeats.'}
     </p>}
+    <div className="result-tools">
+      <label className="filter-select">
+        <Icon name="filter" size={16} />
+        <span aria-hidden="true">{filter === 'total' ? 'All results' : filters[filter]}</span>
+        <Icon name="chevron" size={15} />
+        <select aria-label="Filter results" value={filter} onChange={event => changeFilter(event.target.value as Filter)}>
+          {(Object.keys(filters) as Filter[]).map(key =>
+            <option key={key} value={key}>{key === 'total' ? 'All results' : filters[key]} ({number(summary[key])})</option>
+          )}
+        </select>
+      </label>
+      {actions}
+    </div>
     {trust}
-    {actions}
     </>}
     <p className="update" ref={anchor} tabIndex={-1} role="status">{update}</p>
     {!single && <div className={pages > 1 ? 'page-bar paged' : 'page-bar'}>

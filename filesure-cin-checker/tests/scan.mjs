@@ -18,25 +18,40 @@ async function contrast(p) {
       const range=new Range()
       range.selectNodeContents(node)
       const style=getComputedStyle(el)
-      for(const {x,y,width,height} of range.getClientRects()){
+      // The virtual line margin renders a spare row for partial scrolls.
+      // Only sample pixels inside its clip, never the footer underneath.
+      const clip=el.closest('.gutter')?.getBoundingClientRect()
+      for(const rect of range.getClientRects()){
+        const {x,width}=rect
+        const y=Math.max(rect.top,clip?.top ?? rect.top)
+        const height=Math.min(rect.bottom,clip?.bottom ?? rect.bottom)-y
         if(width>0 && height>0)items.push({x:x+scrollX,y:y+scrollY,width,height,large:parseFloat(style.fontSize)>=24,
            color:style.color.match(/\d+/g).map(Number),label:el.tagName+'.'+el.className})
       }
     }
     return items
   })
-  const {width,data}=bundle.PNG.sync.read(await p.screenshot({fullPage:true,style:'*{-webkit-text-fill-color:transparent!important}'}))
+  // A line box can include decorations such as the stroke below the title.
+  // Only sample backgrounds under glyphs. Changing text fill isolates those
+  // pixels even when the actual text colour matches the background.
+  const capture=async fill=>bundle.PNG.sync.read(await p.screenshot({
+    fullPage:true, style:'*{-webkit-text-fill-color:'+fill+'!important}'
+  }))
+  const {width,data}=await capture('transparent')
+  const black=(await capture('black')).data
+  const white=(await capture('white')).data
   for(const r of rects){
     const fg=lum(r.color)
     r.ratio=22
     for(let x=Math.ceil(r.x);x<Math.floor(r.x+r.width);x++)for(let y=Math.ceil(r.y);y<Math.floor(r.y+r.height);y++){
       const pos=4*(x+width*y)
+      if(black[pos]===white[pos])continue
       const bg=lum(data.subarray(pos,pos+3))
       r.ratio=Math.min(r.ratio,(Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05))
     }
   }
   for(const large of [false,true]) {
-    const sorted=rects.filter(r=>r.large===large).sort((a,b)=>a.ratio-b.ratio)
+    const sorted=rects.filter(r=>r.large===large && r.ratio<=21).sort((a,b)=>a.ratio-b.ratio)
     console.log(large?'large':'normal',sorted.length,sorted[0].label,sorted[0].ratio.toFixed(3),'below',sorted.filter(r=>r.ratio<(large?3:4.5)).length)
     console.log(sorted.filter(r=>r.ratio<(large?3:4.5)).map(r=>[r.label,r.ratio.toFixed(2)]).slice(0,6))
   }
@@ -44,7 +59,8 @@ async function contrast(p) {
 const server=await preview({preview:{host:'127.0.0.1',port:4187}})
 const b=await chromium.launch({channel:'chrome'})
 try{
- const p=await b.newPage()
+ // Measure settled colours even when a section has just entered the viewport.
+ const p=await b.newPage({reducedMotion:'reduce'})
  await p.goto(server.resolvedUrls.local[0],{waitUntil:'networkidle'})
  await p.addScriptTag({path:'test-results/qa-tools/node_modules/axe-core/axe.min.js'})
  async function scan(state) {
@@ -58,17 +74,35 @@ try{
    await p.setViewportSize({width,height:900})
    await p.click('.clear')
    await scan(width+' empty')
+   await contrast(p)
+   if (width===360) {
+     await p.click('.nav-link.current')
+     await scan('360 menu')
+     await p.keyboard.press('Escape')
+     await p.click('.preview-toggle')
+     await p.click('.switch button:last-child')
+     await scan('360 LLPIN example')
+     await p.click('.guide-toggle')
+     await scan('360 field guide')
+     await p.click('.guide-toggle')
+     await p.click('.preview-toggle')
+   }
    await p.click('.primary')
    await scan(width+' error')
    await p.click('.sample')
    await scan(width+' sample')
+   if (width===360) {
+     await p.click('.export-toggle')
+     await scan('360 export')
+     await p.click('.export-toggle')
+   }
    await p.click('.row-toggle')
    await scan(width+' expanded')
    await p.click('.row-edit')
    await scan(width+' editor')
    await p.keyboard.press('Escape')
    await contrast(p)
-   console.log('min control height',await p.evaluate(()=>Math.min(...[...document.querySelectorAll('button')].map(b=>b.getBoundingClientRect().height))))
+   console.log('min control height',await p.evaluate(()=>Math.min(...[...document.querySelectorAll('button')].filter(b=>b.checkVisibility()).map(b=>b.getBoundingClientRect().height))))
    if(width===1440){
      console.log('rendered fg/bg',await p.evaluate(()=>['.primary','h1 span','.success','.error','.warning','#hint','textarea','.filters [aria-pressed=true]'].map(s=>{
        const el=document.querySelector(s);const style=getComputedStyle(el)
@@ -81,9 +115,13 @@ try{
    await p.fill('#identifiers','AAA-0000')
    await p.click('.primary')
    await scan(width+' single')
+   await p.click('.row-toggle')
+   await scan(width+' LLPIN breakdown')
    await p.fill('#identifiers','AAA-0000\nAAA-1234')
    await p.click('.primary')
-   await p.click('.filters button:nth-child(3)')
+   await scan(width+' LLPIN batch')
+   if (width===360) await p.selectOption('.filter-select select','invalid')
+   else await p.click('.filters button:nth-child(3)')
    await scan(width+' no matches')
  }
  for(const width of [390,768,1024]) {

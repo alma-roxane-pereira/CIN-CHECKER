@@ -1,10 +1,16 @@
 # Release and submission checklist
 
-**30 December 2026 · Local build verified. Submission is pending.** Publication requires explicit authorization. The [assessment](assessment.md) deadline is **Saturday, 2 January 2027 at 11:59 pm IST**.
+**31 December 2026 · Local build verified. Submission is pending.** Publication requires explicit authorization. The [assessment](assessment.md) deadline is **Saturday, 2 January 2027 at 11:59 pm IST**.
 
 [Public checker](https://cinchecker-eight.vercel.app/) verified signed out on desktop and mobile with duplicate filtering and CSV export. The following usability changes are local.
 
-## Local usability update
+## Mobile usability and diagnostics
+
+- [x] Ran `npm.cmd test` (193 passing), `npm.cmd run build` (including strict TypeScript), `npm.cmd run test:browser` and `node tests/scan.mjs`. The 22 automated axe checks reported zero violations. [Local captures](../README.md#screenshots) show the current controls.
+- [x] Verified menu bounds and primary action visibility at ten viewport sizes. Verified sample edits, draft recovery, mobile filters, spreadsheet controls and the 10,000th source number. The [QA notes](frontend-qa.md) include the measurement scope.
+- [ ] After deployment, repeat these checks on the public link. Physical devices, other browser engines and manual screen-reader speech remain open.
+
+## Earlier usability update
 
 - [x] Verified sample recovery, single checks, one-line editing, recalculated duplicate references, filter changes and pagination on desktop and mobile.
 - [x] Passed 182 tests, strict TypeScript, production build and browser regression tests. Fourteen axe scans reported no violations. See [measurements and screenshots](../README.md#local-qa-results).
@@ -63,8 +69,8 @@ The [benchmark method](frontend-qa.md) times Check to the settled first page and
 
 - [x] [GitHub repository](https://github.com/alma-roxane-pereira/CIN-CHECKER) verified public without authentication. At review, [main at 070d913](https://github.com/alma-roxane-pereira/CIN-CHECKER/commit/070d91360ad3bd1eb31b0540aeb4bb40b54f93eb) contained the engine phase only.
 - [ ] Confirm completeness of the ChatGPT exports in [ai-chats](../ai-chats/). A Markdown file named `CIN Checker Guidance.md` is present.
-- [ ] Confirm coverage of the two Codex session files and include any later sessions. The Claude Code implementation file is empty. The independent evaluation transcript could not be identified in this checkout. Preserve the original unedited export when available.
-- [ ] Match each ChatGPT and any Claude.ai conversation to its share link and Markdown file. The [index](../ai-chats/chat-links.md) contains one ChatGPT link. Its accessibility and coverage remain unverified. Open links signed out and check that each export contains the complete user prompts and replies.
+- [ ] Verify completeness of the three Codex transcripts and any later sessions. Two Claude Code evaluation exports are present for [30 December](../ai-chats/2026-12-30-214400-act-as-an-independent-senior-product-evaluator-s.md) and [31 December](../ai-chats/2026-12-31-101605-act-as-an-independent-senior-product-evaluator-s.md). The latter is linked here because its index entry is malformed. Confirm all implementation prompts and responses are included.
+- [ ] Match each ChatGPT and any Claude.ai conversation to its share link and Markdown file. The [index](../ai-chats/chat-links.md) lists two ChatGPT links. Their accessibility and coverage remain unverified. Open links signed out and check that each export contains the complete user prompts and replies.
 - [ ] Review original exports for secrets and unrelated private information before making them public. If sensitive material appears, stop and resolve the disclosure issue with the owner. Do not fabricate, summarize or silently edit the transcripts.
 - [ ] Publish the complete reviewed release to GitHub and verify it signed out.
 - [ ] Verify the updated sample, duplicate references, download, clipboard and warning labels on the public site once the new build is deployed.

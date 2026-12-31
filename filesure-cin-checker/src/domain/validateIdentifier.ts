@@ -87,9 +87,14 @@ export function validateIdentifier(chars: readonly string[], length: number, yea
   }
   if (kind === 'LLPIN' && displacedHyphen(text)) {
     const actual = chars.findIndex((c, index) => c === '-' && index !== 3) + 1
+    // Position 4 already holds a separator, so this one is surplus, not displaced.
+    // Telling the reader to move a hyphen that is already in place cannot be acted on.
+    const surplus = chars[3] === '-'
     issue('structural', 'LLPIN_SEPARATOR', 'separator',
-      'Move the hyphen (-) to position 4. It is currently at position ' +
-      actual + '. ' + receivedLength(length), actual)
+      (surplus
+        ? 'Remove the extra hyphen (-) at position ' + actual + '.'
+        : 'Move the hyphen (-) to position 4. It is currently at position ' + actual + '.') +
+      ' ' + receivedLength(length), actual)
     return result
   }
   if (kind === 'UNKNOWN' || length !== expected) {

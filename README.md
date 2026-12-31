@@ -2,11 +2,11 @@
 
 Check Indian company and LLP identifiers in batches, decode supported fields, see each identifier split into labelled segments, and locate errors by source line and character position. The application runs in the browser. It cannot verify issuance, registration or current status with the MCA.
 
-**Public demo pending** · [Application guide and validation policies](filesure-cin-checker/README.md) · [Design reference and redesign notes](filesure-cin-checker/docs/design-reference.md) · [QA report](filesure-cin-checker/docs/frontend-qa.md) · [Release checklist](filesure-cin-checker/docs/release-checklist.md)
+[Live checker](https://cinchecker-eight.vercel.app/) · [Application guide](filesure-cin-checker/README.md) · [Design reference](filesure-cin-checker/docs/design-reference.md) · [QA report](filesure-cin-checker/docs/frontend-qa.md) · [Release checklist](filesure-cin-checker/docs/release-checklist.md)
 
-![Desktop checker showing a mixed batch and decoded results](filesure-cin-checker/docs/qa/desktop.png)
+![Batch results with one-line editing and expandable details](filesure-cin-checker/docs/qa/ux-1366-new-batch.png)
 
-[Mobile results](filesure-cin-checker/docs/qa/mobile.png) · [Detailed diagnostics](filesure-cin-checker/docs/qa/invalid-result.png)
+[Mobile results](filesure-cin-checker/docs/qa/ux-360-new-last.png) · [Single result](filesure-cin-checker/docs/qa/ux-360-new-single.png) · [Line editor](filesure-cin-checker/docs/qa/ux-360-new-edit.png)
 
 ## Run locally
 
@@ -18,7 +18,7 @@ npm ci
 npm run dev
 ```
 
-Open the address printed by Vite, select **Try sample**, then **Check identifiers**. The six lines produce four valid and two invalid results. One valid entry also needs review. The page below the checker explains the CIN and LLPIN formats, what a valid result does and does not prove, and which jurisdiction and company type codes are recognised.
+Open the address printed by Vite. **Try sample** immediately checks 11 identifiers. Eight pass, three fail, three need review and one repeats line 1. **Back to my list** restores any previous input. Choose **Edit** on line 6 to fix the missing hyphen and recheck. **Export CSV** includes all pages of the selected filter. **Copy cleaned column** keeps every line, including blanks.
 
 ## Verification
 
@@ -31,8 +31,8 @@ npm run build
 npm run test:browser
 ```
 
-The frontend was rebuilt against FileSure's published design system in December 2026. The reference pages were opened in a real browser and their rendered tokens read directly, so the palette, type scale and spacing are the site's own values. See the [design reference](filesure-cin-checker/docs/design-reference.md) for the capture, the twelve page sections, two deliberate contrast divergences and the full verification log. **The validation engine was not touched**, and its tests pass unmodified.
+The [design reference](filesure-cin-checker/docs/design-reference.md) explains how the prototype uses FileSure’s typography, spacing and colour palette.
 
-The latest local run passed 166 domain tests and the full browser regression script at 1440, 1024, 768, 390 and 360 CSS pixels. A sweep from 320 to 1920 found no page-level horizontal scrolling and no overflowing element. Contrast was measured across 73 distinct text styles with none below the WCAG AA threshold. Median time to show the first page for 10,000 CINs was about 71 ms for valid input and 81 to 94 ms for malformed input across two clean runs, modestly slower than the 55.6 ms and 68.1 ms recorded before each row gained a segment strip. The tested production preview made zero action-triggered requests and wrote no browser storage.
+The local build passed 180 unit tests and browser checks at 1440, 1024, 960, 768, 390 and 360 CSS pixels. The 10,000-row median was 76.3 ms for valid input and 86.0 ms for malformed input. The browser tests verified all 200 pages of each batch, line edits, local downloads, simulated clipboard access and zero action-triggered network requests.
 
-These checks do not establish full WCAG compliance, physical phone behaviour or Firefox and Safari compatibility, and automated accessibility scanning has not been repeated since the redesign. See the [application guide](filesure-cin-checker/README.md) for the React and TypeScript architecture, research sources, AI-assisted workflow and limitations.
+Fourteen automated accessibility scans reported zero violations. Manual screen-reader speech, physical phones and other browser engines remain unverified.

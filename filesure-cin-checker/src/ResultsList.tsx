@@ -73,9 +73,11 @@ function ResultRow({ row, mobile, single, onEdit }: { row: Row, mobile: boolean,
     onClick={() => setExpanded(!expanded)}>
     {expanded ? 'Hide details' : 'Show details'} <Icon name="chevron" size={15} />
   </button>
+  // Decoded fields stay on screen when the row is collapsed, so the caveat has to as
+  // well. Hidden behind the toggle it cannot qualify what the reader is already seeing.
+  const caveat = !statusOf(row).valid && row.kind !== 'UNKNOWN' &&
+    <p className="field-source">Decoded from the input only. Check these details before using them.</p>
   const extra = <>
-    {!statusOf(row).valid && row.kind !== 'UNKNOWN' &&
-      <p className="field-source">Decoded from the input only. Check these details before using them.</p>}
     <div className="extra-fields">
       {fields.industry && <span>Industry <code>{fields.industry}</code></span>}
       {fields.registration && <span>Registration <code>{fields.registration}</code></span>}
@@ -89,6 +91,7 @@ function ResultRow({ row, mobile, single, onEdit }: { row: Row, mobile: boolean,
     {single && statusOf(row).valid && statusOf(row).needsReview &&
       <p className="review-help">The format is correct. One or more details still need confirmation.</p>}
     {row.issues.length > 0 && <Issues row={row} />}
+    {caveat}
     <div className="row-actions">{edit}{toggle}</div>
     {expanded && <>
       <dl>{details.map(({ label, content }) =>
@@ -105,7 +108,10 @@ function ResultRow({ row, mobile, single, onEdit }: { row: Row, mobile: boolean,
       <td><Status row={row} /></td>
       {details.map(({ label, content }) => <td key={label}>{content}</td>)}
     </tr>
-    {row.issues.length > 0 && <tr><td colSpan={8}><Issues row={row} /></td></tr>}
+    {(row.issues.length > 0 || caveat) && <tr><td colSpan={8}>
+      {row.issues.length > 0 && <Issues row={row} />}
+      {caveat}
+    </td></tr>}
     {expanded && <tr className="anatomy-row"><td colSpan={8}>{extra}</td></tr>}
   </tbody>
 }

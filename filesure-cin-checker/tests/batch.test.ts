@@ -175,6 +175,20 @@ it.each([
   expect(statusOf(row)).toEqual({valid:false, needsReview:false})
 })
 
+// Position 4 already holds a hyphen, so "move it to position 4" cannot be acted on.
+it.each([
+  ['AAA--1234', 5], ['AAA-1234-', 9],
+] as const)('reports a surplus hyphen rather than a move in %s', (input, actual) => {
+  const row = check(input)
+  expect(row.kind).toBe('LLPIN')
+  expect(row.issues).toMatchObject([{category:'structural', code:'LLPIN_SEPARATOR', field:'separator'}])
+  expect(row.issues[0]?.message).toBe(
+    'Remove the extra hyphen (-) at position ' + actual + '. Received 9 characters.')
+  expect(row.issues[0]?.message).not.toMatch(/Move the hyphen/)
+  expect(row.fields.serial).toBeUndefined()
+  expect(statusOf(row)).toEqual({valid:false, needsReview:false})
+})
+
 it.each([
   'AAA-1234BBB-5678',
   'L17110MH1973PLC019786U62011KA2020PTC123456',

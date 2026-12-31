@@ -173,7 +173,7 @@ const faqs = [
       <p>Usually an invisible character that came along with a copy and paste — a non-breaking space
         from a Word document, a zero-width space from a web page, or a typographic dash instead of a
         plain hyphen. These look identical on screen.</p>
-      <p>The error message names the exact character and position, for example
+      <p>The error message names the exact character and position, for example{' '}
         <code>U+00A0</code> for a non-breaking space. This tool deliberately reports them rather than
         silently deleting them, so what you check is exactly what your spreadsheet holds.</p>
     </>,

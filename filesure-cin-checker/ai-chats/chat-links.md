@@ -31,3 +31,4 @@ No share link is available for these sessions. Full exports are in this folder.
 | --- | --- |
 | Independent product evaluation against the running application, 30 December | [2026-12-30-…evaluator-s.md](2026-12-30-214400-act-as-an-independent-senior-product-evaluator-s.md) |
 | Second independent product evaluation against the running application, 31 December | [2026-12-31-…evaluator-s.md](2026-12-31-101605-act-as-an-independent-senior-product-evaluator-s.md) |
+| Documentation review: README refresh, resolved contradictions, release checklist, chat index and architecture diagram, 31 December | [2026-12-31-…readme-files-base.md](2026-12-31-172856-modify-the-readme-and-all-other-readme-files-base.md) |

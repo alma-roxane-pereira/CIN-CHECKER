@@ -154,4 +154,4 @@ A final independent evaluation, run against the rendered application rather than
 
 The latest review found that moving the hyphen in `AB-10000` still produced an invalid prefix. The updated tests check the actual counts for both fields and preserve the positional diagnosis. Opening the mobile Free Tools menu also exposed overflow that closed-menu tests missed. The browser suite now measures the open menu and checks that sample edits preserve the return action.
 
-The [defect record](docs/frontend-qa.md#9-execution-record-and-defect-reporting) documents the earlier retests. Original conversations and applicable share links belong in [ai-chats](ai-chats/). Their submission status is tracked in the [release checklist](docs/release-checklist.md).
+The [defect record](docs/frontend-qa.md#9-execution-record-and-defect-reporting) documents the earlier retests. Original conversations and applicable share links belong in [ai-chats](../ai-chats/). Their submission status is tracked in the [release checklist](docs/release-checklist.md).

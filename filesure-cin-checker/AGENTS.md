@@ -4,7 +4,7 @@
 
 Read docs/assessment.md for FileSure requirements and docs/approved-amendments.md for the owner's decisions. Preserve the supplied PRD.md and assessment.md unchanged. The approved amendments supersede conflicting draft policies. Read the derived architecture, research, validation specification, test plan, ADRs and release checklist. The original WebP is historical.
 
-The engine-phase limits below are historical. The full React interface, the optional company lookup server function and public deployment were subsequently authorized and shipped; `main` is public and the site is deployed on Vercel. Work now covers fixes, documentation and submission preparation. Commits, pushes, deployment and publication still require explicit permission for each change. Do not rewrite the transcripts in ai-chats; the index, chat-links.md, may be corrected. Raise new unresolved conflicts with the owner.
+The engine-phase limits below are historical. The full React interface, the optional company lookup server function and public deployment were subsequently authorized and shipped; `main` is public and the site is deployed on Vercel. Work now covers fixes, documentation and submission preparation. Commits, pushes, deployment and publication still require explicit permission for each change. Do not rewrite the transcripts in the root-level `ai-chats/` folder; the index, `ai-chats/README.md`, may be corrected. Raise new unresolved conflicts with the owner.
 
 ## Engineering constraints
 

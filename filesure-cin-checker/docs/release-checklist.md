@@ -43,7 +43,7 @@ The clean installation and 154-test record below describe the earlier baseline.
 ## Local release evidence
 
 - [x] Complete local frontend, engine, tests, lockfile, Vite entry point, TypeScript configuration, fonts, licences and icon present. The [application guide](../README.md) covers setup, screenshots, policies and limitations.
-- [x] Preserved the [original assessment](assessment.md), [PRD](PRD.md) and all existing [chat files](../ai-chats/) during the targeted corrections.
+- [x] Preserved the [original assessment](assessment.md), [PRD](PRD.md) and all existing [chat files](../../ai-chats/) during the targeted corrections.
 - [x] Reviewed tracked and untracked release files and the existing commit for common credential patterns and unrelated personal data. No private environment files or credential matches identified. The existing public commit includes an author email outside GitHub's noreply domain. Check the author identity before the next commit. Review new exports separately.
 - [x] Dependency trees, builds, logs, browser output, local settings and Vercel state are excluded. Keep the ten [selected QA captures](qa/), [Playwright regression](../tests/browser.mjs) and [supplemental scan](../tests/scan.mjs) in the release.
 - [x] [Approved production QA](frontend-qa.md) recorded 154 domain tests, 22/22 functional checks, 7/7 responsive and visual checks, and eight automated accessibility scans with zero reported violations. The tested preview made zero action-triggered requests.
@@ -75,9 +75,10 @@ The [benchmark method](frontend-qa.md) times Check to the settled first page and
 ## Required evidence before submission
 
 - [x] [GitHub repository](https://github.com/alma-roxane-pereira/CIN-CHECKER) verified public without authentication. `main` is now at `0f60cda`, "Added Gov data API and features", which contains the full frontend, the `api/company.ts` server function, the Vite development and preview plugin, the tests and the chat exports. The earlier `070d913` review point covered the engine phase only. At the last check `git rev-list --left-right --count origin/main...HEAD` reported zero on both sides.
-- [ ] Confirm completeness of the ChatGPT exports in [ai-chats](../ai-chats/). A Markdown file named `CIN Checker Guidance.md` is present.
-- [ ] Verify completeness of the four Codex transcripts and the three Claude Code sessions. All are tracked as of commit `0489eea`; the root-level duplicate of `codex-session-01a2ca6f…` was removed. The Claude Code exports cover the [30 December](../ai-chats/2026-12-30-214400-act-as-an-independent-senior-product-evaluator-s.md) and [31 December](../ai-chats/2026-12-31-101605-act-as-an-independent-senior-product-evaluator-s.md) evaluations and the [31 December documentation review](../ai-chats/2026-12-31-172856-modify-the-readme-and-all-other-readme-files-base.md). The [index](../ai-chats/chat-links.md) lists every one as a table row. A tracked plain-text copy of the 31 December evaluation also sits at `filesure-cin-checker/2026-12-31-101605-….txt`, outside `ai-chats/`; decide whether to keep or remove it before submission. Confirm all implementation prompts and responses are included.
-- [ ] Match each ChatGPT and any Claude.ai conversation to its share link and Markdown file. The [index](../ai-chats/chat-links.md) lists two ChatGPT links. Their accessibility and coverage remain unverified. Open links signed out and check that each export contains the complete user prompts and replies.
+- [ ] Confirm completeness of the ChatGPT exports in [ai-chats](../../ai-chats/). A Markdown file named `CIN Checker Guidance.md` is present.
+- [ ] Verify completeness of the four Codex transcripts and the three Claude Code sessions. All are tracked as of commit `0489eea`; the root-level duplicate of `codex-session-01a2ca6f…` was removed. The Claude Code exports cover the [30 December](../../ai-chats/2026-12-30-214400-act-as-an-independent-senior-product-evaluator-s.md) and [31 December](../../ai-chats/2026-12-31-101605-act-as-an-independent-senior-product-evaluator-s.md) evaluations and the [31 December documentation review](../../ai-chats/2026-12-31-172856-modify-the-readme-and-all-other-readme-files-base.md). The [index](../../ai-chats/README.md) lists every one as a table row. A tracked plain-text copy of the 31 December evaluation also sits at `filesure-cin-checker/2026-12-31-101605-….txt`, outside `ai-chats/`; decide whether to keep or remove it before submission. Confirm all implementation prompts and responses are included.
+- [ ] Match each ChatGPT and any Claude.ai conversation to its share link and Markdown file. The [index](../../ai-chats/README.md) lists two ChatGPT links. Their accessibility and coverage remain unverified. Open links signed out and check that each export contains the complete user prompts and replies.
+- [x] Moved the chat exports to a root-level `ai-chats/` folder, as the reviewers asked, and made `ai-chats/README.md` the index so GitHub shows it when the folder is opened. The design assessment session, 6.8 MB and therefore not displayable in GitHub's browser view, is now three consecutive verbatim parts; concatenating them reproduces the original export byte for byte. No transcript was edited. The `DATA_GOV_IN_API_KEY` value does not appear in any transcript.
 - [ ] Review original exports for secrets and unrelated private information before making them public. If sensitive material appears, stop and resolve the disclosure issue with the owner. Do not fabricate, summarize or silently edit the transcripts.
 - [ ] Publish the complete reviewed release to GitHub and verify it signed out.
 - [ ] Verify the updated sample, duplicate references, download, clipboard and warning labels on the public site once the new build is deployed.
@@ -103,7 +104,7 @@ git add -- .gitignore README.md filesure-cin-checker/README.md filesure-cin-chec
 git add -- filesure-cin-checker/index.html filesure-cin-checker/package.json filesure-cin-checker/package-lock.json filesure-cin-checker/tsconfig.json
 git add -- filesure-cin-checker/vite.config.mjs filesure-cin-checker/api
 git add -- filesure-cin-checker/public filesure-cin-checker/src filesure-cin-checker/tests
-git add -- filesure-cin-checker/ai-chats
+git add -- ai-chats
 git diff --cached --name-status
 git diff --cached --check
 git diff --cached
